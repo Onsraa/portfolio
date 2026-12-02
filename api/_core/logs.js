@@ -27,3 +27,12 @@ export async function readLogs(limit = 50) {
     }
     return out;
 }
+
+// removes conversations from the logs: `which` is 'all' or a list of conversation ids
+export async function deleteLogs(which) {
+    const ids = which === 'all' ? ((await redis('ZRANGE', 'logs', 0, -1)) || []) : (which || []).filter((id) => ID.test(String(id)));
+    for (const id of ids) {
+        await redis('DEL', `log:${id}`);
+        await redis('ZREM', 'logs', id);
+    }
+}

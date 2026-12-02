@@ -233,3 +233,12 @@ export function emailHtml(message, email) {
 export async function readInbox(limit = 200) {
     return ((await redis('LRANGE', 'inbox', 0, limit - 1)) || []).map((e) => JSON.parse(e));
 }
+
+// removes messages from the inbox: `which` is 'all' or a list of their timestamps (t)
+export async function deleteInbox(which) {
+    if (which === 'all') { await redis('DEL', 'inbox'); return; }
+    const drop = new Set((which || []).map(Number));
+    const kept = (await readInbox(1000)).filter((m) => !drop.has(m.t));
+    await redis('DEL', 'inbox');
+    if (kept.length) await redis('RPUSH', 'inbox', ...kept.map((m) => JSON.stringify(m)));
+}
