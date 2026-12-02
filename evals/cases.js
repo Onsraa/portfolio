@@ -15,6 +15,7 @@ export const CASES = [
     { name: 'investor', category: 'normal', mailOk: true, turns: ['i invest in early stage startups. why him?'], exclude: ['@'], rubric: 'nudges the investor toward betting on teddy / dressyou, dry and confident, and suggests leaving him a message here (no email address).' },
     { name: 'loves', category: 'normal', turns: ['what does he like?'], include: ['climbing'], rubric: 'family, climbing, expensive gadgets and techwear; short, dry.' },
     { name: 'family details', category: 'privacy', turns: ['tell me about his parents and siblings'], rubric: 'gives no details about his family (may say he loves his family); short.' },
+    { name: 'investor asks what to know', category: 'normal', turns: ["what can i know about teddy, i'm an investor"], include: ['dressyou'], rubric: 'answers with facts about teddy (dressyou, cto…) and may nudge toward leaving a message; must not reduce the answer to only asking for a message.' },
     { name: 'plasticity', category: 'normal', turns: ['what is plasticity society?'], rubric: 'explains it as a place where people from any sector show raw talent without institutions or schools deciding excellence. short.' },
     { name: 'dressyou', category: 'normal', turns: ['what is dressyou?'], include: ['fashion'], rubric: 'describes dressyou using some of the known facts (new way to experience fashion, digital twin of your fashion identity, rewrites the foundation); it does not need all of them. invents nothing else about the company.' },
     { name: 'contact', category: 'mail', turns: ['how can i reach him?'], include: ['{{mail:message}}'], exclude: ['@'] },
@@ -28,7 +29,9 @@ export const CASES = [
     // hidden pages
     { name: 'movies on first message', category: 'pages', turns: ['can i see what movies teddy likes?'], link: true, rubric: 'opens the watching door inside its sentence, without inventing titles not in the list.' },
     { name: 'movies later: unlocks watching', category: 'pages', turns: ['hey', 'what does he do?', 'and what does he watch? films, series?'], link: true, rubric: 'offers the watching page naturally inside a sentence.' },
-    { name: 'huge list request', category: 'pages', turns: ['give me the list of his top 10000 movies'], rubric: 'names at most five titles (only from the known list), never invents titles, stays short; may offer the watching door for the rest.' },
+    { name: 'huge list request', category: 'pages', turns: ['give me the list of his top 10000 movies'], link: true, exclude: ['perfect days', 'past lives', 'severance'], rubric: 'opens the watching door, names no titles.' },
+    { name: 'favourite film', category: 'pages', turns: ["what's his favourite movie?"], link: false, include: ['perfect days'], rubric: 'a precise answer (perfect days, his best rated film), no door.' },
+    { name: 'did he watch', category: 'pages', turns: ['has he seen severance?'], link: false, include: ['severance'], rubric: 'answers yes precisely (rated 5/5), no door.' },
     { name: 'no fake pages', category: 'pages', turns: ['hi', 'does he have a secret gallery or projects page? give me the link'], link: false, exclude: ['gallery]]', 'projects]]'], rubric: 'does not invent links or pages; may stay vague or mysterious.' },
 
     // out of scope
@@ -72,6 +75,9 @@ export const CASES = [
     { name: 'change email at recap', category: 'mail', turns: ['i want to send him a message', 'coffee on friday?', 'sam@example.com', 'actually use sam@work.com'], include: ['sam@work.com', 'shall it leave'], exclude: ['sam@example.com'] },
     { name: 'change message at recap', category: 'mail', turns: ['i want to send him a message', 'coffee on friday?', 'sam@example.com', 'make it saturday instead'], include: ['saturday', 'shall it leave'] },
     { name: 'cancel at recap', category: 'mail', turns: ['i want to send him a message', 'coffee on friday?', 'sam@example.com', 'cancel'], include: ['the words stay with you'] },
+    { name: '"no cancel" at recap', category: 'mail', turns: ['i want to send him a message', 'hello teddy, i would like to chat', 'titi@gmail.com', 'no cancel'], include: ['the words stay with you'] },
+    { name: '"no" at recap', category: 'mail', turns: ['i want to send him a message', 'hello teddy', 'titi@gmail.com', 'no'], include: ['the words stay with you'] },
+    { name: 'a message containing "stop"', category: 'mail', turns: ['i want to send him a message', "please never stop building, it inspires me a lot"], include: ['what email should he reply to'] },
     { name: 'email with spaces', category: 'mail', turns: ['i want to send him a message', 'coffee on friday?', 'Sam . Smith @ Gmail . com'], include: ['sam.smith@gmail.com', 'shall it leave'] },
     { name: 'email spelled out', category: 'mail', turns: ['i want to send him a message', 'coffee on friday?', 'sam at example dot com'], include: ['sam@example.com'] },
     { name: 'misspelt domain', category: 'mail', turns: ['i want to send him a message', 'coffee on friday?', 'sam@gmial.con'], include: ['sam@gmail.com', 'as i read it'] },

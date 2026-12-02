@@ -26,7 +26,14 @@ const LINES = {
     tooMany: 'patience. he reads slower than you write.',
     failed: 'the message got lost on the way. try again later.',
 };
-const CANCEL = /^\s*(cancel|stop|never ?mind|nothing|forget it|no thanks?|annule|laisse tomber|rien)\b/i;
+// a short reply meaning "don't": "cancel", "no cancel", "never mind", "forget it", "don't send it"… (a long message that
+// happens to contain "stop" is a message, not a cancel). `bareNo`: at the recap, a plain "no" means don't send
+const CANCEL_WORDS = /\b(cancel|stop|never ?mind|nothing|forget (it|about it)|no thanks?|nope|annule[rz]?|laisse tomber|rien|don'?t send|do not send)\b/i;
+const isCancel = (text, bareNo = false) => {
+    const t = String(text).trim();
+    if (bareNo && /^(no|non|nah|nope)[\s.!]*$/i.test(t)) return true;
+    return t.split(/\s+/).length <= 5 && CANCEL_WORDS.test(t);
+};
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const enc = (m) => encodeURIComponent(m.slice(0, 1500));
@@ -76,8 +83,10 @@ const withoutEmail = (text, email) => String(text).replace(email, ' ')
 // the model asks to start the flow with {{mail}}, or {{mail|the message}} when the visitor already wrote it.
 // `before`: what the model said first (e.g. "i can't book anything."), kept in front
 export async function startFlow({ before = '', message = '', visitorText = '', visitor, conversation, deliver }) {
-    // only an "i can't…" is kept in front: the narrator announcing the message itself would repeat the line that follows
-    const lead = before && !/\b(message|write|reach|carry|email)\b/i.test(before) ? `${before} ` : '';
+    // what the narrator said first is kept (an answer, an "i can't…"); only sentences announcing the message are dropped,
+    // since the line that follows says it
+    const kept = String(before || '').split(/(?<=[.!?])\s+/).filter((s) => s && !/\b(leave|send|write|carry|pass)\b[^.]*\b(message|it|him|word)\b|\bmessage here\b/i.test(s)).join(' ').trim();
+    const lead = kept ? `${kept} ` : '';
     const msg = message.trim();
     if (!msg) return `${lead}${LINES.askMessage} {{mail:message}}`;
     const email = findEmail(visitorText);
@@ -138,7 +147,7 @@ export async function mailTurn(state, text, { visitor, conversation, deliver = t
         if ((aboutIt && /\b(re-?read|show|see|read)\b/i.test(said)) || /\bwhat did i (write|send)\b/i.test(said)) return `${LINES.yours(state.message)} ${still}`;
         return null;
     }
-    if (CANCEL.test(said)) return LINES.cancelled;
+    if (isCancel(said, state.step === 'confirm')) return LINES.cancelled;
     if (state.step === 'message') {
         if (!said) return `${LINES.askMessage} {{mail:message}}`;
         // the email may come with the message ("hi teddy… my email is x@y.com"): then it leaves right away
