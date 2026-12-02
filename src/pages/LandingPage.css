@@ -62,6 +62,9 @@
      lamb at the top, gametag and entity on one row, the line in the exact middle, job above the figure at the bottom */
   /* exactly the visible screen: 100dvh, not 100vh (on phones 100vh is taller than what's visible, so the page scrolled) */
   .landing { height: 100dvh; min-height: 0; overflow: hidden; }
+  /* in-app browsers (linkedin, instagram…) show and hide their bars while you swipe, changing the visible height:
+     the page glides to the new size instead of snapping */
+  .landing, .landing-page { transition: height .35s cubic-bezier(.2, .7, .3, 1); }
   .landing-page { height: 100dvh; min-height: 0; overflow: hidden; padding: 24px 24px 0; row-gap: 24px; column-gap: 16px;
     grid-template-rows: auto auto 1fr auto auto; }
   .landing-page h2 { font-size: 16px; }
@@ -78,6 +81,7 @@
   .l-fig img { width: 50%; height: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .landing, .landing-page, .chat, .chat-box { transition: none !important; }
   .l-panel .ln { animation-duration: .01s; }
   .fx, .landing-page section { transition-duration: .01s; }
 }
@@ -88,7 +92,7 @@
 /* the chat: the page goes blank; the conversation lives in an invisible box centred on the screen */
 .l-chat-open { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; letter-spacing: inherit; white-space: pre; display: flex; flex-direction: column; gap: 6px; }
 .l-chat-open span:last-child { padding-left: 8ch; }
-.chat { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); z-index: 30; background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 40px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px; line-height: 1.6; letter-spacing: .01em; animation: chatIn .4s ease-out both; }
+.chat { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); transition: height .3s cubic-bezier(.2, .7, .3, 1), top .3s cubic-bezier(.2, .7, .3, 1); z-index: 30; background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 40px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px; line-height: 1.6; letter-spacing: .01em; animation: chatIn .4s ease-out both; }
 /* about a third of the screen each way; never too small to read on a phone */
 .chat-box { position: relative; display: flex; flex-direction: column; width: max(33vw, min(88vw, 340px)); height: max(33vh, min(60vh, 340px)); }
 .chat-convo { position: relative; flex: 1; min-height: 0; }
@@ -152,5 +156,5 @@
 .chat-esc { position: absolute; top: 40px; right: 40px; font: inherit; font-size: 12px; color: var(--caption); background: none; border: 0; cursor: pointer; }
 @keyframes chatIn { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: blur(0); } }
 @keyframes caretBlink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
-@media (max-width: 640px) { .chat-input { height: 96px; } .chat { padding: 24px; font-size: 13px; } .chat-box { width: 100%; height: max(180px, min(calc(var(--vvh, 100dvh) - 220px), 62dvh)); } .chat-esc { top: 24px; right: 24px; } .chat-note { bottom: 24px; padding: 0 24px; font-size: 10px; } }
+@media (max-width: 640px) { .chat-input { height: 96px; } .chat { padding: 24px; font-size: 13px; } .chat-box { width: 100%; height: max(180px, min(calc(var(--vvh, 100dvh) - 220px), 62dvh)); transition: height .3s cubic-bezier(.2, .7, .3, 1); } .chat-esc { top: 24px; right: 24px; } .chat-note { bottom: 24px; padding: 0 24px; font-size: 10px; } }
 @media (prefers-reduced-motion: reduce) { .chat { animation-duration: .01s; } .chat-caret, .chat-letter.in, .chat-avatar.in, .chat-wave { animation: none; } .chat-letter.out { display: none; } }
