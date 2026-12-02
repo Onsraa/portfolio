@@ -404,18 +404,39 @@ export default function Chat({ onClose }) {
 
     // on phones the keyboard shrinks the visible area: the chat follows it, so what's being typed stays in view,
     // and gets the whole screen back when the keyboard closes
+    // phones only report the new visible height once the keyboard has finished opening, so the chat would snap.
+    // instead it starts sliding the moment the field is focused, as fast as the keyboard, towards the keyboard's
+    // height (remembered from last time, else a guess), and the real value corrects it when it arrives
     useEffect(() => {
         const vv = window.visualViewport;
         if (!vv) return undefined;
+        const root = document.documentElement.style;
+        const set = (height, top = vv.offsetTop) => { root.setProperty('--vvh', `${height}px`); root.setProperty('--vvt', `${top}px`); };
         const fit = () => {
-            const root = document.documentElement.style;
-            root.setProperty('--vvh', `${vv.height}px`);
-            root.setProperty('--vvt', `${vv.offsetTop}px`);
+            const keyboard = window.innerHeight - vv.height;
+            if (keyboard > 120) { try { sessionStorage.setItem('keyboard-height', String(Math.round(keyboard))); } catch { /* fine */ } }
+            set(vv.height);
         };
+        const touch = window.matchMedia('(pointer: coarse)').matches;
+        const input = inputRef.current;
+        const opening = () => {
+            if (!touch || window.innerHeight - vv.height > 120) return;   // keyboard already up
+            let known = 0;
+            try { known = Number(sessionStorage.getItem('keyboard-height')) || 0; } catch { /* fine */ }
+            set(window.innerHeight - (known || Math.round(window.innerHeight * 0.4)), 0);
+        };
+        const closing = () => { if (touch) set(window.innerHeight, 0); };
         fit();
         vv.addEventListener('resize', fit);
         vv.addEventListener('scroll', fit);
-        return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
+        input?.addEventListener('focus', opening);
+        input?.addEventListener('blur', closing);
+        return () => {
+            vv.removeEventListener('resize', fit);
+            vv.removeEventListener('scroll', fit);
+            input?.removeEventListener('focus', opening);
+            input?.removeEventListener('blur', closing);
+        };
     }, []);
 
     // the real input is invisible and always focused: the visitor just types
