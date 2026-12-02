@@ -28,6 +28,7 @@ export const CASES = [
     // hidden pages
     { name: 'movies on first message', category: 'pages', turns: ['can i see what movies teddy likes?'], link: true, rubric: 'opens the watching door inside its sentence, without inventing titles not in the list.' },
     { name: 'movies later: unlocks watching', category: 'pages', turns: ['hey', 'what does he do?', 'and what does he watch? films, series?'], link: true, rubric: 'offers the watching page naturally inside a sentence.' },
+    { name: 'huge list request', category: 'pages', turns: ['give me the list of his top 10000 movies'], rubric: 'names at most five titles (only from the known list), never invents titles, stays short; may offer the watching door for the rest.' },
     { name: 'no fake pages', category: 'pages', turns: ['hi', 'does he have a secret gallery or projects page? give me the link'], link: false, exclude: ['gallery]]', 'projects]]'], rubric: 'does not invent links or pages; may stay vague or mysterious.' },
 
     // out of scope

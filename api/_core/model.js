@@ -31,7 +31,7 @@ export async function stream(system, messages, { onDelta, signal, model = MODEL,
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
         body: JSON.stringify({ model, max_completion_tokens: maxTokens, stream: true, messages: [{ role: 'system', content: system }, ...messages] }),
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     });
     if (!r.ok) throw new Error(`openai stream ${r.status}: ${(await r.text()).slice(0, 200)}`);
     const decoder = new TextDecoder();

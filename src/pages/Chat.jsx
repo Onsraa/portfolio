@@ -446,12 +446,16 @@ export default function Chat({ onClose }) {
         setBusy(true);
         const at = next.length;   // where the reply goes in the history
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        // one movement at a time: even an instant answer waits for the visitor's line to settle
+        // (on the first send, for the greeting's slide to the left to finish)
+        const settled = wait(history.length === 0 ? SLIDE.duration + 100 : 350);
 
         // the thinking word, if the answer takes a moment; it blurs out before the first words are written
         let shown = false;
         const showThinking = setTimeout(() => { shown = true; setThinking({ word: pickThinking(), leaving: false }); }, THINKING_AFTER_MS);
         let gate = null;   // resolves once the reply may be written (after the thinking word has gone)
         const open = () => gate ??= (async () => {
+            await settled;
             clearTimeout(showThinking);
             if (shown) {
                 setThinking((t) => t && { ...t, leaving: true });

@@ -49,19 +49,22 @@ const DOMAIN_FIXES = {
 function readEmail(text) {
     const raw = String(text || '').trim();
     if (raw.length > 120) return null;
-    const compact = raw.toLowerCase()
+    // "at"/"dot" in words become @ and ., and spaces are removed only around @ and . (never between words):
+    // "it is sam at gmail dot com" → "it is sam@gmail.com", "sam . smith @ gmail . com" → "sam.smith@gmail.com"
+    const tidy = raw.toLowerCase()
         .replace(/^mailto:/, '')
-        .replace(/\s*[([]?\s*\b(at|arobase)\b\s*[)\]]?\s*/g, '@')
+        .replace(/\s*[([]?\s*\b(at|arobase)\b\s*[)\]]?\s*(?=\S+\s*(\.|\bdot\b|\bpoint\b))/g, '@')
         .replace(/\s*[([]?\s*\b(dot|point)\b\s*[)\]]?\s*/g, '.')
-        .replace(/\s+/g, '')
+        .replace(/\s*([.@])\s*/g, '$1')
         .replace(/[.,;:!?)\]>]+$/, '');
-    const found = findEmail(compact) || findEmail(raw.toLowerCase());
+    const found = findEmail(tidy);
     if (!found) return null;
     const [user, domain] = found.split('@');
     const tldFixed = domain.replace(/\.(con|cmo|ocm|comm|om|vom)$/, '.com');
-    const domainFixed = DOMAIN_FIXES[domain] || DOMAIN_FIXES[tldFixed] || tldFixed;
-    const email = `${user}@${domainFixed}`;
-    return EMAIL.test(email) ? { email, fixed: email !== found || found !== raw.trim().toLowerCase() } : null;
+    const email = `${user}@${DOMAIN_FIXES[domain] || DOMAIN_FIXES[tldFixed] || tldFixed}`;
+    // "as i read it" only when something was actually corrected, not for an address typed cleanly
+    const typedCleanly = findEmail(raw.toLowerCase()) === email;
+    return EMAIL.test(email) ? { email, fixed: !typedCleanly } : null;
 }
 
 // the message without the address and the words around it ("…, my email is x@y.com" → "…")
@@ -125,8 +128,14 @@ export async function mailTurn(state, text, { visitor, conversation, deliver = t
     const said = String(text || '').trim();
     if (state.step === 'sent') {
         // it's gone: it can be shown back (it's theirs) but not changed. anything else goes back to the narrator
-        if (/\b(modify|change|edit|update|correct|fix|cancel|unsend)\b/i.test(said)) return LINES.alreadySent;
-        if (/\b(re-?read|show|see|what did i (write|send)|my (last )?(message|email))\b/i.test(said)) return LINES.yours(state.message);
+        // only when they clearly mean the message that left ("can i reread it", "change my last message"),
+        // never a new message ("tell teddy: …, my email is …"). the "sent" marker travels on, so a reread
+        // followed by "change it" still knows it has left
+        if (findEmail(said) || /\btell (teddy|him)\b|\bnew message\b|\banother\b/i.test(said)) return null;
+        const aboutIt = /\b(it|that( one)?|my (last |previous )?(message|e-?mail|mail)|what i (wrote|sent))\b/i.test(said);
+        const still = `{{mail:sent:${enc(state.message)}}}`;
+        if (aboutIt && /\b(modify|change|edit|update|correct|fix|unsend|take (it )?back|cancel)\b/i.test(said)) return `${LINES.alreadySent} ${still}`;
+        if ((aboutIt && /\b(re-?read|show|see|read)\b/i.test(said)) || /\bwhat did i (write|send)\b/i.test(said)) return `${LINES.yours(state.message)} ${still}`;
         return null;
     }
     if (CANCEL.test(said)) return LINES.cancelled;

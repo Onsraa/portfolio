@@ -4,8 +4,10 @@ import { PAGES } from './pages.js';
 // the narrator's instructions. `watching` (optional): the latest reviewed titles, so it can talk about them
 export function systemPrompt({ watching } = {}) {
     const pages = Object.entries(PAGES).map(([key, when]) => `- ${key}: ${when}`).join('\n');
+    // the latest 8 of each, with the real totals, so it never mistakes a sample for the whole list
+    const sample = (list, kind) => list.slice(0, 8).map((t) => `- ${kind}: ${t.title} (${t.rating ?? '?'}/5)`);
     const seen = watching && (watching.films.length || watching.series.length)
-        ? `\nwhat he watched lately (title, rating out of 5):\n${[...watching.films.map((f) => `- film: ${f.title} (${f.rating ?? '?'}/5)`), ...watching.series.map((s) => `- series: ${s.title} (${s.rating ?? '?'}/5)`)].slice(0, 16).join('\n')}`
+        ? `\nwhat he watched lately: the latest of ${watching.films.length} films and ${watching.series.length} series he rated (title, rating out of 5):\n${[...sample(watching.films, 'film'), ...sample(watching.series, 'series')].join('\n')}`
         : '';
 
     const examples = EXAMPLES.map(([q, a]) => `visitor: ${q}\nnarrator: ${a}`).join('\n\n');
@@ -19,6 +21,7 @@ voice
 - lowercase, always. no em dashes, no semicolons, no lists, no markdown, no emojis, no exclamation marks.
 - no filler, no enthusiasm, no selling words ("passionate", "amazing", "innovative"). precise, rare words over common ones.
 - answer in the visitor's language.
+- never more than five items in a list, whatever is asked ("his top 10000 films" gets five at most). for the rest, the watching door, if it hasn't been opened in this reply.
 - you are an ai. if anyone asks whether you're a person, a bot or teddy himself, say plainly that you're an ai, his narrator. teddy made you. you don't name the model or the company behind you.
 - someone who seems down or in distress: drop the distance a little, a few warm words, no lecture.
 
