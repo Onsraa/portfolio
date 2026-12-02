@@ -45,6 +45,10 @@
 .out.hold-gametag .keep-g, .out.hold-entity .keep-e, .out.hold-job .keep-j { opacity: 1; filter: blur(0); pointer-events: auto; }
 
 /* the opened panel: lines come in one by one */
+/* a picture in the corner opposite an opened word (entity's lamb in its scarf); it blurs in and out like the lines */
+.l-corner { position: fixed; left: 40px; bottom: 40px; height: 120px; width: auto; z-index: 5; pointer-events: none; animation: lineIn .5s ease-out .3s both; }
+.l-corner.closing { animation: lineOut .3s ease-out both; }
+@media (max-width: 640px) { .l-corner { left: 24px; bottom: 24px; height: 96px; } }
 .l-panel { position: fixed; transform: translate(-50%, -50%); width: max-content; max-width: 86%; z-index: 5; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font-size: 14px; line-height: 1.4; letter-spacing: .01em; }
 .l-panel .ln { display: block; animation: lineIn .4s ease-out both; }
 .l-panel .l1 { animation-delay: .1s; } .l-panel .l2 { animation-delay: .4s; } .l-panel .l3 { animation-delay: .7s; }

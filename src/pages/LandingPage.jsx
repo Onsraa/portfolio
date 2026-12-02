@@ -147,6 +147,10 @@ export default function LandingPage() {
                     {panel.lines.map((text, i) => <span key={text} className={`ln l${i + 1}`}>{text}</span>)}
                 </div>
             )}
+            {/* entity: the lamb in its scarf, in the corner opposite the title */}
+            {view === 'entity' && (
+                <img className={`l-corner${closing ? ' closing' : ''}`} src="/lamb-scarf.webp" width="156" height="240" alt="" aria-hidden="true" />
+            )}
         </div>
     );
 }
