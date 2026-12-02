@@ -1,0 +1,13 @@
+{
+  "title": "gallery",
+  "items": [
+    { "src": "/men-who-dressed-themselves.webp", "caption": "men who dressed themselves.", "shape": "wide" },
+    { "src": null, "caption": "to come.", "shape": "square" },
+    { "src": null, "caption": "to come.", "shape": "tall" },
+    { "src": null, "caption": "to come.", "shape": "square" },
+    { "src": null, "caption": "to come.", "shape": "landscape" },
+    { "src": null, "caption": "to come.", "shape": "square" },
+    { "src": null, "caption": "to come.", "shape": "tall" },
+    { "src": null, "caption": "to come.", "shape": "landscape" }
+  ]
+}

@@ -1,0 +1,421 @@
+import { Link } from '../router';
+import { parseReply } from '../data/hiddenPages';
+import { memory, forget } from '../data/chatMemory';
+import Veil from './Veil';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+const GREETING = 'hello. what do you want?';
+const SPEED = 38; // ms per character
+const SLIDE = { duration: 550, easing: 'cubic-bezier(.22,.8,.24,1)' };   // a line changing side
+const RISE = { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' };      // lines going up; quick so a wrapped line being typed stays visible
+// the only place that talks to the backend (api/chat.js). messages = [{ role, content }]
+// `npm run dev` has no /api, so it answers with fake lines to try the interface; a production build calls the backend
+const FAKE = [
+    'interesting. i was early to that one too.',
+    'teddy builds things before they have names. dressyou is the latest.',
+    "he won two hackathons and a best paper award, but ask him about the v8 climb instead.",
+    "i'm a placeholder. the real answers come once the backend is plugged in.",
+];
+let fakeIndex = 0;
+
+// messages = [{ role, content, sig }]: the narrator's lines go back with the signature the server gave them
+async function askAgent(messages) {
+    if (import.meta.env.DEV && !import.meta.env.VITE_REAL_API) {
+        await new Promise((r) => setTimeout(r, 900));
+        // ask about films or series to see a hidden page being unlocked
+        const asked = messages[messages.length - 1].content;
+        if (/movie|film|series|show|watch|cinema/i.test(asked)) return { reply: 'he has opinions about that. [[watching|here is what he watches]], judge for yourself.' };
+        return { reply: FAKE[fakeIndex++ % FAKE.length] };
+    }
+    if (!memory.conversation) memory.conversation = crypto.randomUUID();
+    try {
+        const r = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ messages, conversation: memory.conversation }),
+        });
+        const data = await r.json();
+        return { reply: data.reply || 'no signal. try again later.', sig: data.sig };   // guarded answers (spam, rate limit…) also come as a reply
+    } catch {
+        return { reply: 'no signal. try again later.' };
+    }
+}
+
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// types `text` out one character at a time; returns what is visible so far and whether it is done
+function useTyped(text, active, instant = false) {
+    const [n, setN] = useState(instant ? text.length : 0);
+    useEffect(() => {
+        if (!active || instant) return undefined;
+        if (reduced()) { setN(text.length); return undefined; }
+        setN(0);
+        const id = setInterval(() => setN((v) => (v >= text.length ? v : v + 1)), SPEED);
+        return () => clearInterval(id);
+    }, [text, active, instant]);
+    return { n, shown: text.slice(0, n), done: n >= text.length };
+}
+
+function Caret() {
+    return <span className="chat-caret" aria-hidden="true">|</span>;
+}
+
+// a line of the conversation; the inner span is what slides around
+// portraits above messages: a lamb for the ai, a wolf for the visitor. it sits inside the moving span (so it slides
+// and rises with the text) and is positioned out of the flow, so showing it never moves anything.
+// `avatar`: false | 'static' | { delay } (fades in on its own)
+function Line({ k, who, avatar = false, children }) {
+    return (
+        <p className={`chat-line chat-${who}`}>
+            <span className="chat-text" data-k={k}>
+                {avatar && (
+                    <img className={`chat-avatar${avatar === 'static' ? '' : ' in'}`} src={who === 'user' ? '/wolf.webp' : '/lamb.webp'} width="108" height="120" alt="" aria-hidden="true"
+                         style={avatar === 'static' ? undefined : { animationDelay: `${avatar.delay}ms` }} />
+                )}
+                {children}
+            </span>
+        </p>
+    );
+}
+
+// one assistant line that types itself in
+// text the ai is typing: each letter fades in from a blur as it appears.
+// letters are grouped by word so lines still wrap between words. with `reserve`, the letters still to come
+// are laid out invisibly, so the text types in place instead of moving
+function Typing({ text, n, caret, reserve, links = [], live = false, animate = true }) {
+    // cut the text into plain and link segments, then each segment into words
+    const cuts = [];
+    let at = 0;
+    for (const l of links) {
+        if (l.start > at) cuts.push({ start: at, end: l.start });
+        cuts.push({ start: l.start, end: l.end, path: l.path });
+        at = l.end;
+    }
+    if (at < text.length) cuts.push({ start: at, end: text.length });
+
+    const caretAt = caret ? n : -1;
+    const renderWords = (start, end) => {
+        const out = [];
+        let i = start;
+        for (const word of text.slice(start, end).split(/(?<= )/)) {
+            const letters = [];
+            for (const ch of word) {
+                if (i === caretAt) letters.push(<Caret key="caret" />);
+                if (i < n) letters.push(<span key={i} className={animate ? 'chat-letter in' : 'chat-letter'}>{ch}</span>);
+                else if (reserve) letters.push(<span key={i} className="chat-letter chat-ghost">{ch}</span>);
+                i++;
+            }
+            if (letters.length) out.push(<span key={i} className="chat-word">{letters}</span>);
+        }
+        return out;
+    };
+
+    const out = cuts.map((c) => {
+        const words = renderWords(c.start, c.end);
+        if (!c.path) return <Fragment key={c.start}>{words}</Fragment>;
+        // a link is plain text while it types, and turns into a link once the whole reply is there
+        // (same element throughout, so the change to blue is a transition, not a swap)
+        return (
+            <Link key={c.start} className={`chat-link${live ? ' live' : ''}`} to={c.path}
+                  tabIndex={live ? 0 : -1} aria-disabled={!live} onClick={(e) => { if (!live) e.preventDefault(); }}>
+                {words}
+            </Link>
+        );
+    });
+    if (caretAt >= text.length) out.push(<Caret key="caret" />);
+    return out;
+}
+
+function Reply({ k, text, links, onDone }) {
+    const { n, done } = useTyped(text, true);
+    useEffect(() => { if (done) onDone?.(); }, [done, onDone]);
+    // the whole reply is laid out from the start (invisible), so its lines are known before it types:
+    // the conversation moves up once, then the letters fill in place without words jumping to the next line
+    // the portrait comes in with the first letter
+    return <Line k={k} who="ai" avatar={n > 0 && { delay: 0 }}><Typing text={text} n={n} caret={!done} reserve links={links} live={done} /></Line>;
+}
+
+// wraps text into lines of at most `cols` characters, breaking between words when it can
+function wrap(text, cols) {
+    const lines = [''];
+    for (const word of text.split(/(?<= )/)) {   // each piece keeps its trailing space
+        let w = word;
+        while (w.length) {
+            const cur = lines[lines.length - 1];
+            if (cur.length + w.trimEnd().length <= cols) { lines[lines.length - 1] = cur + w; w = ''; }
+            else if (cur.length === 0) { lines[lines.length - 1] = w.slice(0, cols); w = w.slice(cols); if (w) lines.push(''); }
+            else lines.push('');
+        }
+    }
+    return lines;
+}
+
+// the typing field. each line starts with the caret in the middle and the text growing to the left;
+// once the text reaches the left edge it stays there and grows to the right with the caret.
+// a new line starts again from the middle.
+const LETTER_MS = 200;
+
+// letters typed in fade in from a blur, deleted letters fade out the same way (the site's line-in effect, per letter).
+// `resetKey` changes when a message is sent: the field empties at once, without fading every letter out.
+function useLetters(text, resetKey) {
+    const prev = useRef({ text, resetKey });
+    const born = useRef([]);              // when each letter appeared
+    const [ghosts, setGhosts] = useState([]);   // deleted letters still fading out
+    const now = performance.now();
+    if (prev.current.text !== text || prev.current.resetKey !== resetKey) {
+        const old = prev.current.text;
+        if (prev.current.resetKey !== resetKey) born.current = [];
+        else if (text.length < old.length && old.startsWith(text)) {
+            const gone = old.slice(text.length).split('').map((ch, i) => ({ id: `${now}-${i}`, ch }));
+            queueMicrotask(() => setGhosts((g) => [...g, ...gone]));
+            setTimeout(() => setGhosts((g) => g.filter((x) => !gone.includes(x))), LETTER_MS);
+        }
+        born.current = born.current.slice(0, text.length);
+        for (let i = 0; i < text.length; i++) if (born.current[i] === undefined || text[i] !== old[i]) born.current[i] = now;
+        prev.current = { text, resetKey };
+    }
+    const fresh = (i) => now - born.current[i] < LETTER_MS;
+    return { fresh, ghosts };
+}
+
+// the typing field. each line starts with the caret in the middle and the text growing to the left;
+// once the text reaches the left edge it stays there and grows to the right with the caret.
+// a new line starts again from the middle.
+function Field({ text, caret, idle, resetKey }) {
+    const ref = useRef(null);
+    const [cols, setCols] = useState(0);
+    const [half, setHalf] = useState(0);   // the column closest to the field's true centre
+    const { fresh, ghosts } = useLetters(text, resetKey);
+    useLayoutEffect(() => {
+        const el = ref.current;
+        const measure = () => {
+            const probe = el.querySelector('.chat-probe');
+            const ch = probe.getBoundingClientRect().width / 10;
+            const style = getComputedStyle(el);
+            const inner = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            setCols(Math.max(2, Math.floor(inner / ch) - 1));   // one column kept for the caret
+            setHalf(Math.round(inner / 2 / ch));
+        };
+        measure();
+        document.fonts?.ready.then(measure);   // the font may arrive after the first measure, with a different width
+        const ro = new ResizeObserver(measure);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
+    const lines = cols ? wrap(text, cols) : [text];
+    const last = lines.length - 1;
+    let start = 0;   // index in `text` of the current line's first letter
+    return (
+        <div className={`chat-field${idle ? ' idle' : ''}`} ref={ref} aria-hidden="true">
+            <span className="chat-probe">0000000000</span>
+            {lines.map((line, i) => {
+                const from = start;
+                start += line.length;
+                const shown = i === last ? line : line.trimEnd();
+                const indent = i === last ? Math.max(0, half - line.length) : 0;
+                return (
+                    <div key={i} className="chat-field-line">
+                        {/* indented with spaces, not padding, so letter-spacing is counted the same as for the text */}
+                        {' '.repeat(indent)}
+                        {shown.split('').map((ch, j) => (
+                            <span key={from + j} className={fresh(from + j) ? 'chat-letter in' : 'chat-letter'}>{ch}</span>
+                        ))}
+                        {i === last && caret && <Caret />}
+                        {i === last && ghosts.map((g) => <span key={g.id} className="chat-letter out">{g.ch}</span>)}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+// FLIP: after every render, each line that moved is slid from where it was; a line that just appeared fades in.
+// the layout is built so one change means one move: the greeting slides left once, everything else only goes up.
+function useSlide(scrollRef, flowRef, atBottom, lead) {
+    const prev = useRef(null);
+    const prevLead = useRef(lead);
+    useLayoutEffect(() => {
+        const sc = scrollRef.current;
+        const flow = flowRef.current;
+        if (!sc || !flow) return;
+        const before = sc.scrollTop;
+        if (atBottom.current) sc.scrollTop = sc.scrollHeight;
+        const after = sc.scrollTop;
+        const fr = flow.getBoundingClientRect();
+        // the first frame and a re-centring of the box (resize) are not movements: record positions, animate nothing
+        const first = prev.current === null || prevLead.current !== lead;
+        prevLead.current = lead;
+        const next = new Map();
+        const moved = [];
+        const fresh = [];
+        flow.querySelectorAll('[data-k]').forEach((el) => {
+            const t = getComputedStyle(el).transform;
+            const m = new DOMMatrixReadOnly(t === 'none' ? undefined : t);   // what a running slide still adds
+            const r = el.getBoundingClientRect();
+            const x = r.left - fr.left - m.e;
+            const y = r.top - fr.top - m.f;
+            next.set(el.dataset.k, { x, y });
+            if (first || reduced()) return;
+            const p = prev.current.get(el.dataset.k);
+            if (!p) { fresh.push(el); return; }
+            const dx = p.x + m.e - x;
+            const dy = (p.y + m.f - before) - (y - after);
+            if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+            moved.push({ el, dx, dy });
+        });
+        // in order: what was already there moves first, then the new line fades in
+        let wait = 0;
+        moved.forEach(({ el, dx, dy }) => {
+            const timing = Math.abs(dx) >= 0.5 ? SLIDE : RISE;
+            wait = Math.max(wait, timing.duration * 0.8);
+            el.getAnimations().forEach((an) => an.cancel());
+            el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], timing);
+        });
+        fresh.forEach((el) => el.animate(
+            [{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0)' }],
+            { duration: 350, delay: wait, easing: 'ease-out', fill: 'backwards' },
+        ));
+        prev.current = next;
+    });
+}
+
+export default function Chat({ onClose }) {
+    // coming back from a hidden page: everything is as it was left, nothing types or animates again
+    const [restored] = useState(() => memory.open && memory.history.length > 0);
+    const [history, setHistory] = useState(() => (restored ? memory.history : []));   // { role, text }
+    const [draft, setDraft] = useState(() => (memory.open ? memory.draft : ''));
+    const [busy, setBusy] = useState(false);      // waiting for the answer
+    const [typing, setTyping] = useState(!restored);   // an assistant line is still being typed
+    const [closing, setClosing] = useState(false);
+    const [lead, setLead] = useState(() => (restored ? memory.lead : 0));   // empty space above the greeting so it starts in the middle of the box
+    const inputRef = useRef(null);
+    const mounted = useRef(true);
+    useEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+    }, []);
+    const boxRef = useRef(null);
+    const scrollRef = useRef(null);
+    const flowRef = useRef(null);
+    const atBottom = useRef(restored ? memory.atBottom : true);   // follow new lines only if the visitor hasn't scrolled up to read
+    const greeting = useTyped(GREETING, true, restored);
+    const ready = greeting.done && !busy && !typing;
+
+    // the greeting sits in the middle of the box and never moves vertically when the conversation starts:
+    // new lines are added below it, and only once the box is full does everything go up
+    useLayoutEffect(() => {
+        const measure = () => {
+            const greet = flowRef.current?.querySelector('.chat-line');
+            if (boxRef.current && greet) {
+                const value = Math.max(0, boxRef.current.clientHeight / 2 - greet.offsetHeight / 2);
+                memory.lead = value;
+                setLead(value);
+            }
+        };
+        measure();
+        const ro = new ResizeObserver(measure);
+        ro.observe(boxRef.current);
+        return () => ro.disconnect();
+    }, []);
+
+    // the chat is open: remember it, and what is in it, for when the visitor comes back from a hidden page
+    useEffect(() => { memory.open = true; }, []);
+    useEffect(() => { memory.history = history.map((m) => ({ ...m, fresh: false })); }, [history]);
+    useEffect(() => { memory.draft = draft; }, [draft]);
+
+    // back at the exact scroll position (runs before useSlide below, which would otherwise follow the bottom)
+    useLayoutEffect(() => {
+        if (restored && !memory.atBottom && scrollRef.current) scrollRef.current.scrollTop = memory.scrollTop;
+    }, [restored]);
+
+    // closing with esc ends the conversation
+    const close = useCallback(() => {
+        forget();
+        if (reduced()) { onClose(); return; }
+        setClosing(true);
+        setTimeout(onClose, 400);
+    }, [onClose]);
+
+    // the real input is invisible and always focused: the visitor just types
+    useEffect(() => {
+        const focus = () => inputRef.current?.focus();
+        focus();
+        window.addEventListener('keydown', focus);
+        window.addEventListener('click', focus);
+        return () => { window.removeEventListener('keydown', focus); window.removeEventListener('click', focus); };
+    }, []);
+
+    useEffect(() => {
+        const onKey = (e) => { if (e.key === 'Escape') close(); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [close]);
+
+    useEffect(() => { if (greeting.done) setTyping(false); }, [greeting.done]);
+    useSlide(scrollRef, flowRef, atBottom, lead);
+
+    const send = async () => {
+        const text = draft.trim();
+        if (!text || !ready) return;
+        const next = [...history, { role: 'user', text }];
+        atBottom.current = true;
+        setHistory(next);
+        setDraft('');
+        setBusy(true);
+        const { reply, sig } = await askAgent(next.map((m) => ({ role: m.role, content: m.raw ?? m.text, sig: m.sig })));
+        const message = { role: 'assistant', raw: reply, sig, ...parseReply(reply) };   // raw keeps the [[…]] tokens for the backend
+        if (!mounted.current) {   // the visitor left before the answer came: keep it for when they come back
+            memory.history = [...memory.history, message];
+            return;
+        }
+        setTyping(true);
+        setHistory((h) => [...h, { ...message, fresh: true }]);
+        setBusy(false);
+    };
+
+    const last = history.length - 1;
+    const started = history.length > 0;
+
+    return (
+        <div className={`chat${closing ? ' closing' : ''}${restored ? ' restored' : ''}`} role="dialog" aria-label="chat">
+            <div className={`chat-box${started ? ' started' : ''}`} ref={boxRef}>
+                {/* the conversation; its top and bottom edges blur and fade what scrolls under them */}
+                <div className="chat-convo">
+                    <div className="chat-scroll" ref={scrollRef} aria-live="polite"
+                         onScroll={(e) => {
+                             const el = e.currentTarget;
+                             atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+                             memory.atBottom = atBottom.current;
+                             memory.scrollTop = el.scrollTop;
+                         }}>
+                        <div className="chat-flow" ref={flowRef} style={{ paddingTop: lead }}>
+                            {/* the rest of the greeting is laid out but invisible, so it types in place instead of growing from the middle */}
+                            {/* no portrait at first; it fades in once the greeting has slid to the left */}
+                            <Line k="greet" who="ai" avatar={started && (restored ? 'static' : { delay: SLIDE.duration })}><Typing text={GREETING} n={greeting.n} caret={!greeting.done} reserve animate={!restored} /></Line>
+                            {history.map((m, i) => (m.role === 'user'
+                                ? <Line key={i} k={`m${i}`} who="user" avatar="static">{m.text}</Line>   /* fades in with the message */
+                                : (
+                                    <Fragment key={i}>
+                                        {i === last && m.fresh
+                                            ? <Reply k={`m${i}`} text={m.text} links={m.links} onDone={() => setTyping(false)} />
+                                            : <Line k={`m${i}`} who="ai" avatar="static"><Typing text={m.text} n={m.text.length} links={m.links} live animate={false} /></Line>}
+                                    </Fragment>
+                                )))}
+                        </div>
+                    </div>
+                    <Veil edge="top" />
+                    <Veil edge="bottom" />
+                </div>
+                {/* what the visitor types: a full-width field at the bottom of the box; it shows "…" while the answer comes */}
+                <Field text={busy ? '…' : draft} caret={ready} idle={!ready} resetKey={history.length} />
+            </div>
+            <input ref={inputRef} className="chat-input" value={draft} maxLength={500} autoComplete="off" autoCapitalize="off"
+                   spellCheck={false} aria-label="your message" disabled={!ready}
+                   onChange={(e) => setDraft(e.target.value)}
+                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } }} />
+            <button className="chat-esc" onClick={close}>esc</button>
+            {/* the one line of fine print */}
+            <p className="chat-note">the narrator is an ai</p>
+        </div>
+    );
+}

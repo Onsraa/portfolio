@@ -1,4 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&display=swap');
+/* special elite, for the few lowercase headings: cut down to lowercase letters, digits and accents (18 kb instead of 53).
+   regenerate with: pyftsubset special-elite-latin-400-normal.woff2 --unicodes="U+0020,U+0061-007A,U+0030-0039,U+00E0-00FF" --flavor=woff2 */
+@font-face {
+  font-family: 'Special Elite';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/special-elite-subset.woff2') format('woff2');
+}
 
 * {
   box-sizing: border-box;
@@ -16,15 +24,15 @@ html {
 body {
   margin: 0;
   padding: 0;
-  background: var(--bg-color, #0a0a0a);
+  background: #f3f2ee;
   font-family: 'IBM Plex Mono', 'SF Mono', 'Fira Code', monospace;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background: var(--selection-bg, #fff);
-  color: var(--selection-color, #000);
+  background: #141413;
+  color: #f3f2ee;
 }
 
 ::-webkit-scrollbar {
@@ -33,38 +41,24 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--scrollbar-track, #0a0a0a);
+  background: #f3f2ee;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb, #333);
+  background: #ccc;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover, #555);
+  background: #aaa;
 }
 
-/* Animations */
-/* the light/dark icon turns half a turn when the theme changes */
-.theme-icon { display: block; transition: transform 0.45s ease; }
-@media (prefers-reduced-motion: reduce) {
-  .theme-icon { transition: none; }
-}
-
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+/* page changes: the page blurs out, the next one blurs in (the router adds .page-leaving, App wraps each page in .page) */
+/* `backwards` only, and ending on `filter: none`: a filter left on the wrapper would pin the chat's fixed layers to it */
+.page { animation: pageIn .45s ease-out backwards; }
+html.page-leaving .page { animation: pageOut .35s ease-in forwards; pointer-events: none; }
+@keyframes pageIn { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: none; } }
+@keyframes pageOut { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(10px); } }
+@media (prefers-reduced-motion: reduce) { .page, html.page-leaving .page { animation: none; } }
 
 /* Links */
 a {

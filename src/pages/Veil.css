@@ -1,0 +1,12 @@
+/* three layered blurs, each masked a bit further from the edge, then the paper colour itself (needs --paper).
+   (three are enough to look smooth; every blur layer is redrawn on each scroll, so fewer is cheaper on phones)
+   it reaches 32px past the box on each side: a blur darkens slightly near its own edges, and 32px (16× the largest
+   blur radius) keeps that well away from the text. blur cost grows with area, so no wider than needed */
+.veil { position: absolute; left: -32px; right: -32px; pointer-events: none; z-index: 1; }
+.veil.top { top: 0; height: var(--veil-top, 18%); }
+.veil.bottom { bottom: 0; height: var(--veil-bottom, 40px); transform: scaleY(-1); }
+.veil div { position: absolute; inset: 0; }
+.veil .b1 { backdrop-filter: blur(.4px); mask-image: linear-gradient(to top, transparent 0%, #000 22%); }
+.veil .b2 { backdrop-filter: blur(1px); mask-image: linear-gradient(to top, transparent 18%, #000 50%); }
+.veil .b3 { backdrop-filter: blur(2px); mask-image: linear-gradient(to top, transparent 45%, #000 88%); }
+.veil .b4 { background-color: var(--paper); mask-image: linear-gradient(to top, transparent 30%, #000 100%); }

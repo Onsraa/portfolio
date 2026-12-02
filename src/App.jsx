@@ -1,18 +1,25 @@
-import { Routes, Route } from 'react-router-dom';
-import Layout from '@components/layout/Layout';
-import HomePage from '@pages/HomePage';
-import BlogPage from '@pages/BlogPage';
-import ArticlePage from '@pages/ArticlePage';
+import { Suspense, lazy, useEffect } from 'react';
+import { usePath, navigate } from './router';
+import LandingPage from '@pages/LandingPage';
+
+// the landing page (and its chat) is in the main bundle; the other pages load when they're opened
+const PAGES = {
+    '/watching': lazy(() => import('@pages/WatchingPage')),
+    '/admin': lazy(() => import('@pages/AdminPage')),
+};
+
+function Home() {
+    return <LandingPage />;
+}
+
+function Redirect() {
+    useEffect(() => navigate('/', { replace: true }), []);
+    return null;
+}
 
 export default function App() {
-    return (
-        <Routes>
-            <Route path="/" element={<Layout />}>
-                <Route index element={<HomePage />} />
-                <Route path="projects" element={<HomePage section="projects" />} />
-                <Route path="articles" element={<BlogPage />} />
-                <Route path="articles/:slug" element={<ArticlePage />} />
-            </Route>
-        </Routes>
-    );
+    const path = usePath();
+    const Page = path === '/' ? Home : PAGES[path] || Redirect;
+    // keyed by path: each page mounts fresh and fades in
+    return <div className="page" key={path}><Suspense fallback={null}><Page /></Suspense></div>;
 }

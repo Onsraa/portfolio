@@ -1,21 +1,7 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
-import { ThemeProvider, LanguageProvider } from '@context';
-import ErrorBoundary from '@components/ErrorBoundary';
+import { createRoot } from 'react-dom/client';
+// fonts are self-hosted: ibm plex mono (latin, regular: the only weight used); special elite is in index.css
+import '@fontsource/ibm-plex-mono/latin-400.css';
 import App from './App';
 import './index.css';
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-    <React.StrictMode>
-        <ErrorBoundary>
-            <BrowserRouter>
-                <ThemeProvider>
-                    <LanguageProvider>
-                        <App />
-                    </LanguageProvider>
-                </ThemeProvider>
-            </BrowserRouter>
-        </ErrorBoundary>
-    </React.StrictMode>
-);
+createRoot(document.getElementById('root')).render(<App />);

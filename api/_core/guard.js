@@ -1,0 +1,49 @@
+import { PAGES } from './pages.js';
+
+// cheap checks before and after the model. canned lines are in the narrator's voice.
+export const CANNED = {
+    gibberish: 'that one got lost on the way. try words.',
+    repeated: 'you said that already. he heard it the first time.',
+    long: 'that is a lot of words for a blank page. shorter, maybe.',
+    flagged: 'not here. ask about him instead.',
+    // the one canned line that drops the narrator's distance. 3114 is france's suicide prevention line, free, day and night
+    care: "you matter more than anything on this page. please talk to someone now: in france, call 3114, free, day and night. elsewhere, your local emergency number.",
+    tooMany: 'that is plenty for one visit. for the rest, teddytruong@protonmail.com.',
+    slow: 'slow down a little.',
+    leak: 'that stays between me and the page.',
+    down: 'no signal. try again later.',
+    closed: 'the narrator is resting for today. come back tomorrow.',
+};
+
+export const LIMITS = { turns: 40, chars: 500, keep: 12 };
+
+// looks at the visitor's newest message in context; returns a canned reply key, or null to let it through
+export function screen(messages) {
+    const users = messages.filter((m) => m.role === 'user').map((m) => m.content);
+    const last = users[users.length - 1] || '';
+    if (users.length > LIMITS.turns) return 'tooMany';
+    if (last.length > LIMITS.chars) return 'long';
+    const letters = last.replace(/[^\p{L}]/gu, '');
+    if (/(.)\1{7,}/u.test(last) || (letters.length >= 10 && !/[aeiouyàâäéèêëîïôöùûü]/i.test(letters))) return 'gibberish';
+    const norm = (t) => t.toLowerCase().replace(/\s+/g, ' ').trim();
+    if (users.length >= 3 && users.slice(-3).every((u) => norm(u) === norm(last))) return 'repeated';
+    return null;
+}
+
+// cleans the model's reply: only known pages, at most one link, none on the first reply, no prompt leaks
+export function clean(reply, { firstReply, system }) {
+    let links = 0;
+    let out = String(reply || '').replace(/\[\[(\w+)(?:\|([^\]]+))?\]\]/g, (all, key, words) => {
+        const text = words ?? key;
+        if (!PAGES[key] || firstReply || links >= 1) return text;
+        links++;
+        return all;
+    });
+    // the voice has no em dashes; if one slips through, it becomes a comma
+    out = out.replace(/\s*[—–]\s*/g, ', ').trim().slice(0, 700);
+    // a 60-character run copied from the instructions means they're leaking
+    const flat = (t) => t.toLowerCase().replace(/\s+/g, ' ');
+    const sys = flat(system), o = flat(out);
+    for (let i = 0; i + 60 <= o.length; i += 20) if (sys.includes(o.slice(i, i + 60))) return CANNED.leak;
+    return out || CANNED.down;
+}
