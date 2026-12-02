@@ -19,6 +19,7 @@ html {
 }
 
 body {
+  overscroll-behavior: none;   /* no rubber-band bounce revealing the page edge on phones */
   margin: 0;
   padding: 0;
   background: #f3f2ee;
