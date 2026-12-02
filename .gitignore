@@ -19,3 +19,10 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+
+# Eval reports
+evals/results/
+
+# Vercel CLI link
+.vercel
+.env*

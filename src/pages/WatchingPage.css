@@ -1,0 +1,22 @@
+/* the page itself doesn't scroll: the box in the middle does */
+.w-page { height: 100vh; overflow: hidden; }
+.w-page .h-head { position: relative; z-index: 2; }
+.w-stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 40px; pointer-events: none; }
+/* larger than the chat's box (a third of the screen) */
+.w-box { --veil-top: 56px; position: relative; width: max(56vw, min(92vw, 360px)); height: max(56vh, min(70vh, 420px)); pointer-events: auto; }
+.w-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.w-scroll::-webkit-scrollbar { display: none; }
+/* top and bottom padding clear the soft edges, so nothing is blurred until it scrolls */
+.w-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; padding: 64px 16px 48px; }
+.w-col h2 { margin: 0 0 28px; font-family: 'Special Elite', 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 400; }
+.w-col ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.w-row { display: grid; grid-template-columns: minmax(0, auto) minmax(2ch, 1fr) auto; align-items: baseline; column-gap: 8px; font-size: 13px; }
+.w-title { overflow-wrap: anywhere; }
+.w-dots { border-bottom: 1px dotted color-mix(in srgb, var(--ink) 35%, transparent); transform: translateY(-4px); }
+.w-rating { color: var(--caption); font-size: 12px; }
+@media (max-width: 640px) {
+  .w-stage { padding: 24px; }
+  .w-box { height: max(64vh, 420px); }
+  .w-cols { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+}
+.w-empty { color: var(--caption); display: block; }
