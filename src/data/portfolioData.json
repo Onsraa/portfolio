@@ -1,11 +1,11 @@
 {
   "config": {
     "name": "Teddy Truong",
-    "title": "CS Master's Student | Multi-Agent Systems & Robotics Simulation",
     "links": {
       "github": "https://github.com/Onsraa",
       "linkedin": "https://linkedin.com/in/teddy-truong",
       "email": "mailto:teddytruong@protonmail.com"
-    }
+    },
+    "description": "A dreamer, based in Paris. Co-founder and CTO of DressYou, the new way to experience fashion."
   }
 }

@@ -53,7 +53,7 @@ function useTyped(text, active, instant = false) {
         const id = setInterval(() => setN((v) => (v >= text.length ? v : v + 1)), SPEED);
         return () => clearInterval(id);
     }, [text, active, instant]);
-    return { n, shown: text.slice(0, n), done: n >= text.length };
+    return { n, done: n >= text.length };
 }
 
 function Caret() {

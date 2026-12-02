@@ -95,7 +95,7 @@ export default function LandingPage() {
         <div className={`landing${hold || chat ? ' held' : ''}${asleep ? ' asleep' : ''}${away ? ' away' : ''}`}
              onMouseMove={wake} onTouchStart={wake} onWheel={wake}>
             <h1 className="l-sr">Teddy Truong</h1>
-            <p className="l-sr">{config.title}. Co-founder and CTO of DressYou, building multi-agent systems and robotics simulation tools in Rust.</p>
+            <p className="l-sr">{config.description}</p>
             <main className={`landing-page${leaving ? ` out${hold ? ` hold-${hold}` : ''}` : ''}`}>
                 <img className="l-logo fx d3" src="/lamb.webp" width="108" height="120" alt="" aria-hidden="true" />
                 <section className="l-tl" style={slide('gametag')}>

@@ -85,8 +85,6 @@
 }
 
 .l-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.l-panel.alt .l7 { animation-delay: 1.9s; }
-.l-panel .l7 { animation-delay: 1.6s; } .l-panel .l6 { animation-delay: 1.6s; }
 .landing-page h2 a.l-btn { color: inherit; }
 
 /* the chat: the page goes blank; the conversation lives in an invisible box centred on the screen */

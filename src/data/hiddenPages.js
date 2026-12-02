@@ -2,7 +2,6 @@
 // and those words become a link to the page.
 // keep this list in sync with the hidden pages described in the system prompt in api/chat.js
 export const HIDDEN_PAGES = {
-    // gallery and projects are put aside for now (GalleryPage.jsx, ProjectsPage.jsx and their data are kept, unrouted)
     watching: { path: '/watching', label: 'what he watches' },
 };
 

@@ -16,9 +16,6 @@
 
 html {
   scroll-behavior: smooth;
-  /* always show the (custom, 8px) scrollbar so short pages keep the same width and nothing jumps between tabs;
-     scrollbar-gutter can't do it here: macOS overlay scrollbars reserve no gutter */
-  overflow-y: scroll;
 }
 
 body {
@@ -71,31 +68,7 @@ button {
   font-family: inherit;
 }
 
-button:disabled {
-  cursor: not-allowed;
-}
-
 /* Inputs */
 input, textarea, select {
   font-family: inherit;
-}
-
-/* Code blocks */
-pre, code {
-  font-family: 'IBM Plex Mono', 'SF Mono', 'Fira Code', monospace;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  body {
-    font-size: 14px;
-  }
-}
-
-/* Print */
-@media print {
-  body {
-    background: white;
-    color: black;
-  }
 }

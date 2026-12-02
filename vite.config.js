@@ -7,7 +7,6 @@ export default defineConfig({
   plugins: [preact()],
   resolve: {
     alias: {
-      '@': resolve(__dirname, './src'),
       '@pages': resolve(__dirname, './src/pages'),
     },
   },
