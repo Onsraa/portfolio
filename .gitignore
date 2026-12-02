@@ -22,3 +22,7 @@ Thumbs.db
 
 # Eval reports
 evals/results/
+
+# Vercel CLI link
+.vercel
+.env*
