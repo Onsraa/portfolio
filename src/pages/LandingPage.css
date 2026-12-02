@@ -28,7 +28,7 @@
 .l-foot { grid-column: 2; grid-row: 3; align-self: end; justify-self: end; margin: 0 -40px -40px 0; }
 .l-fig { position: relative; z-index: 1; margin: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .l-fig figcaption { padding-right: 40px; font-size: 11px; color: var(--caption); text-align: right; }
-.l-fig img { display: block; width: 380px; max-width: 100%; height: auto; }
+.l-fig img { display: block; width: 300px; max-width: 100%; height: auto; }
 .l-veil { display: none; position: absolute; top: -80px; right: 0; bottom: 0; left: 0; z-index: 0; pointer-events: none; }
 .l-veil div { position: absolute; inset: 0; }
 .v1 { backdrop-filter: blur(.4px); mask-image: linear-gradient(to bottom, transparent 0%, #000 18%); }
@@ -45,10 +45,6 @@
 .out.hold-gametag .keep-g, .out.hold-entity .keep-e, .out.hold-job .keep-j { opacity: 1; filter: blur(0); pointer-events: auto; }
 
 /* the opened panel: lines come in one by one */
-/* a picture in the corner opposite an opened word (entity's lamb in its scarf); it blurs in and out like the lines */
-.l-corner { position: fixed; left: 40px; bottom: 40px; height: 120px; width: auto; z-index: 5; pointer-events: none; animation: lineIn .5s ease-out .3s both; }
-.l-corner.closing { animation: lineOut .3s ease-out both; }
-@media (max-width: 640px) { .l-corner { left: 24px; bottom: 24px; height: 96px; } }
 .l-panel { position: fixed; transform: translate(-50%, -50%); width: max-content; max-width: 86%; z-index: 5; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font-size: 14px; line-height: 1.4; letter-spacing: .01em; }
 .l-panel .ln { display: block; animation: lineIn .4s ease-out both; }
 .l-panel .l1 { animation-delay: .1s; } .l-panel .l2 { animation-delay: .4s; } .l-panel .l3 { animation-delay: .7s; }
