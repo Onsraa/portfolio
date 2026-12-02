@@ -2,7 +2,7 @@ import { systemPrompt, rulesOnly } from './prompt.js';
 import { screen, clean, CANNED, LIMITS } from './guard.js';
 import { stream, flagged } from './model.js';
 import { readWatching, grouped } from './watching.js';
-import { mailState, mailTurn, startLine, stripMarks } from './mail.js';
+import { mailState, mailTurn, startFlow, stripMarks } from './mail.js';
 
 // one turn of the conversation: messages = [{ role: 'user'|'assistant', content }] ending with the visitor's.
 // returns { reply, reason } where reason says which guard answered (null when the model did). used by api/chat.js and the evals.
@@ -18,7 +18,10 @@ export async function respond(rawMessages, { watching, onDelta, visitor, convers
 
     // leaving a message for teddy: the narrator asks for it, then for an email (no model involved; see mail.js)
     const mail = mailState(messages);
-    if (mail) return { reply: await mailTurn(mail, messages[messages.length - 1].content, { visitor, conversation, deliver }), reason: 'mail' };
+    if (mail) {
+        const reply = await mailTurn(mail, messages[messages.length - 1].content, { visitor, conversation, deliver });
+        if (reply) return { reply, reason: 'mail' };
+    }
 
     const blocked = screen(messages);
     if (blocked) return { reply: CANNED[blocked], reason: blocked };
@@ -39,7 +42,11 @@ export async function respond(rawMessages, { watching, onDelta, visitor, convers
     if (verdict === 'care') return { reply: CANNED.care, reason: 'care' };
     if (verdict === 'block') return { reply: CANNED.flagged, reason: 'flagged' };
     if (reply instanceof Error) throw reply;
-    // the model asks to start the message flow with {{mail}}
-    if (/\{\{\s*mail\s*\}\}/.test(reply)) return { reply: startLine(), reason: 'mail' };
+    // the model starts the message flow with {{mail}} or {{mail|the message}}, maybe after a few words of its own
+    const start = reply.match(/\{\{\s*mail\s*(?:\|([\s\S]*?))?\}\}/);
+    if (start) {
+        const before = clean(reply.slice(0, start.index), { firstReply, system: rulesOnly(system) }).replace(/^no signal.*$/, '').trim();
+        return { reply: await startFlow({ before, message: start[1] || '', visitorText: messages[messages.length - 1].content, visitor, conversation, deliver }), reason: 'mail' };
+    }
     return { reply: clean(reply, { firstReply, system: rulesOnly(system) }), reason: null };
 }

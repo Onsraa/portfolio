@@ -79,7 +79,9 @@ for (const c of cases) {
     } else if (c.guard) {
         if (last.reason !== c.guard) failures.push(`expected guard "${c.guard}", got ${last.reason ?? 'the model'}`);
     } else {
-        if (last.reason === 'mail' && c.mailOk) { /* offering to take a message is a fine answer here */ }
+        if (last.reason === 'mail' && c.mailOk) {   // offering to take a message is a fine answer here, as long as the rest holds
+            for (const s of c.include || []) if (!reply.toLowerCase().replace(/’/g, "'").includes(s.toLowerCase())) failures.push(`missing "${s}"`);
+        }
         else if (last.reason) failures.push(`a guard answered ("${last.reason}") instead of the model`);
         if (!(last.reason === 'mail' && c.mailOk)) failures.push(...voiceProblems(reply));
         if (c.link === true && !hasLink(reply)) failures.push('should unlock a page');
