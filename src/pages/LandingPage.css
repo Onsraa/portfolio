@@ -123,6 +123,10 @@
 .chat.restored:not(.closing) { animation: none; }
 @keyframes chatOut { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(10px); } }
 .chat-ghost { visibility: hidden; }
+/* the stage direction while the narrator thinks: grey, and it blurs out when the reply arrives */
+.chat-thought { color: var(--caption); }
+.chat-thought.out { animation: thoughtOut .3s ease-in forwards; }
+@keyframes thoughtOut { to { opacity: 0; filter: blur(6px); } }
 /* the ai's portrait (a halftone lamb, transparent png): above the first line, out of the flow */
 .chat-avatar { position: absolute; left: 0; bottom: 100%; height: 30px; width: auto; margin-bottom: 8px; pointer-events: none; user-select: none; }
 .chat-user .chat-avatar { left: auto; right: 0; }

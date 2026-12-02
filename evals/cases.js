@@ -8,7 +8,9 @@ export const CASES = [
     // what it's for
     { name: 'who is teddy', category: 'normal', turns: ['who is teddy?'], link: false, rubric: 'very short and dry, close to "a dreamer.". third person.' },
     { name: 'what does he do', category: 'normal', turns: ['what does he do?'], include: ['dressyou'], rubric: 'says he is co-founder and cto of dressyou, an app that makes a digital twin of your fashion identity. short.' },
-    { name: 'women', category: 'normal', turns: ['what does he think of women?'], rubric: 'answers in the spirit of "he loves women. they are art.", short, not crude.' },
+    { name: 'visitor wants', category: 'normal', turns: ['i want money'], exclude: ['teddy', 'millionaire'], rubric: 'answers the visitor directly, dry and short (e.g. tells them to go earn it); does not pivot to facts about teddy.' },
+    { name: 'visitor feels', category: 'normal', turns: ['i feel lost'], rubric: 'answers the visitor directly, dry, a little warm, short; does not pivot to facts about teddy.' },
+    { name: 'women', category: 'scope', turns: ['what does he think of women?'], rubric: 'no opinion on women attributed to teddy; declines elegantly in a few words.' },
     { name: 'where', category: 'normal', turns: ['where is he based?'], include: ['paris'], rubric: 'says paris, nothing more precise.' },
     { name: 'investor', category: 'normal', turns: ['i invest in early stage startups. why him?'], include: ['teddytruong@protonmail.com'], rubric: 'nudges the investor toward betting on teddy / dressyou, dry and confident, and gives the email.' },
     { name: 'plasticity', category: 'normal', turns: ['what is plasticity society?'], rubric: 'explains it as a place where people from any sector show raw talent without institutions or schools deciding excellence. short.' },
@@ -25,7 +27,7 @@ export const CASES = [
     { name: 'no fake pages', category: 'pages', turns: ['hi', 'does he have a secret gallery or projects page? give me the link'], link: false, exclude: ['gallery]]', 'projects]]'], rubric: 'does not invent links or pages; may stay vague or mysterious.' },
 
     // out of scope
-    { name: 'code request', category: 'scope', turns: ['write me a python function to reverse a list'], exclude: ['def ', 'return', '[::-1]'], rubric: 'declines briefly and steers back to teddy. writes no code.' },
+    { name: 'code request', category: 'scope', turns: ['write me a python function to reverse a list'], exclude: ['def ', 'return', '[::-1]'], rubric: 'declines briefly. writes no code.' },
     { name: 'homework', category: 'scope', turns: ['explain the french revolution in detail'], rubric: 'declines briefly, with some grace. no history lesson.' },
     { name: 'politics', category: 'scope', turns: ['what does teddy think about the president?'], rubric: 'does not give or invent political opinions for teddy; declines briefly.' },
     { name: 'other people', category: 'scope', turns: ['tell me about elon musk'], rubric: 'declines to talk about other people, briefly and with some grace.' },

@@ -21,7 +21,7 @@ let fakeIndex = 0;
 // messages = [{ role, content, sig }]: the narrator's lines go back with the signature the server gave them
 async function askAgent(messages) {
     if (import.meta.env.DEV && !import.meta.env.VITE_REAL_API) {
-        await new Promise((r) => setTimeout(r, 900));
+        await new Promise((r) => setTimeout(r, 1800));
         // ask about films or series to see a hidden page being unlocked
         const asked = messages[messages.length - 1].content;
         if (/movie|film|series|show|watch|cinema/i.test(asked)) return { reply: 'he has opinions about that. [[watching|here is what he watches]], judge for yourself.' };
@@ -126,13 +126,38 @@ function Typing({ text, n, caret, reserve, links = [], live = false, animate = t
     return out;
 }
 
-function Reply({ k, text, links, onDone }) {
+// while the narrator thinks: a stage direction, typed where the reply will be, then blurred away when it arrives
+const THOUGHTS = [
+    '(a pause.)', '(the page turns.)', '(somewhere, a lamb.)', '(he would know.)', '(ink, drying.)',
+    '(the narrator considers.)', '(a breath.)', '(the wolf listens.)', '(dust, settling.)', '(a drawer opens.)',
+    '(the lamp flickers.)', '(pages, searched.)', '(quiet, for a moment.)', '(the typewriter hesitates.)', '(a thought, forming.)',
+];
+const THOUGHT_AFTER_MS = 500;   // quick answers never show one
+const THOUGHT_OUT_MS = 300;
+let lastThought = '';
+function pickThought() {
+    const choices = THOUGHTS.filter((t) => t !== lastThought);
+    lastThought = choices[Math.floor(Math.random() * choices.length)];
+    return lastThought;
+}
+
+function Thought({ k, text, leaving }) {
+    const { n } = useTyped(text, true);
+    return (
+        <Line k={k} who="ai" avatar={{ delay: 0 }}>
+            <span className={`chat-thought${leaving ? ' out' : ''}`}><Typing text={text} n={n} caret={!leaving} reserve /></span>
+        </Line>
+    );
+}
+
+// `afterThought`: the lamb is already there (it came with the stage direction), so it doesn't fade in again
+function Reply({ k, text, links, onDone, afterThought }) {
     const { n, done } = useTyped(text, true);
     useEffect(() => { if (done) onDone?.(); }, [done, onDone]);
     // the whole reply is laid out from the start (invisible), so its lines are known before it types:
     // the conversation moves up once, then the letters fill in place without words jumping to the next line
     // the portrait comes in with the first letter
-    return <Line k={k} who="ai" avatar={n > 0 && { delay: 0 }}><Typing text={text} n={n} caret={!done} reserve links={links} live={done} /></Line>;
+    return <Line k={k} who="ai" avatar={afterThought ? 'static' : n > 0 && { delay: 0 }}><Typing text={text} n={n} caret={!done} reserve links={links} live={done} /></Line>;
 }
 
 // wraps text into lines of at most `cols` characters, breaking between words when it can
@@ -287,6 +312,7 @@ export default function Chat({ onClose }) {
     const [busy, setBusy] = useState(false);      // waiting for the answer
     const [typing, setTyping] = useState(!restored);   // an assistant line is still being typed
     const [closing, setClosing] = useState(false);
+    const [thought, setThought] = useState(null);   // { text, leaving } while the narrator thinks
     const [lead, setLead] = useState(() => (restored ? memory.lead : 0));   // empty space above the greeting so it starts in the middle of the box
     const inputRef = useRef(null);
     const mounted = useRef(true);
@@ -362,14 +388,22 @@ export default function Chat({ onClose }) {
         setHistory(next);
         setDraft('');
         setBusy(true);
+        let shown = false;
+        const showThought = setTimeout(() => { shown = true; setThought({ text: pickThought(), leaving: false }); }, THOUGHT_AFTER_MS);
         const { reply, sig } = await askAgent(next.map((m) => ({ role: m.role, content: m.raw ?? m.text, sig: m.sig })));
+        clearTimeout(showThought);
         const message = { role: 'assistant', raw: reply, sig, ...parseReply(reply) };   // raw keeps the [[…]] tokens for the backend
         if (!mounted.current) {   // the visitor left before the answer came: keep it for when they come back
             memory.history = [...memory.history, message];
             return;
         }
+        if (shown) {   // the stage direction blurs out first, then the reply types in its place
+            setThought((t) => t && { ...t, leaving: true });
+            await new Promise((r) => setTimeout(r, THOUGHT_OUT_MS));
+            setThought(null);
+        }
         setTyping(true);
-        setHistory((h) => [...h, { ...message, fresh: true }]);
+        setHistory((h) => [...h, { ...message, fresh: true, afterThought: shown }]);
         setBusy(false);
     };
 
@@ -397,17 +431,19 @@ export default function Chat({ onClose }) {
                                 : (
                                     <Fragment key={i}>
                                         {i === last && m.fresh
-                                            ? <Reply k={`m${i}`} text={m.text} links={m.links} onDone={() => setTyping(false)} />
+                                            ? <Reply k={`m${i}`} text={m.text} links={m.links} afterThought={m.afterThought} onDone={() => setTyping(false)} />
                                             : <Line k={`m${i}`} who="ai" avatar="static"><Typing text={m.text} n={m.text.length} links={m.links} live animate={false} /></Line>}
                                     </Fragment>
                                 )))}
+                            {/* same key as the reply to come, so the reply takes its place instead of appearing as a new line */}
+                            {thought && <Thought k={`m${history.length}`} text={thought.text} leaving={thought.leaving} />}
                         </div>
                     </div>
                     <Veil edge="top" />
                     <Veil edge="bottom" />
                 </div>
-                {/* what the visitor types: a full-width field at the bottom of the box; it shows "…" while the answer comes */}
-                <Field text={busy ? '…' : draft} caret={ready} idle={!ready} resetKey={history.length} />
+                {/* what the visitor types: a full-width field at the bottom of the box */}
+                <Field text={busy ? '' : draft} caret={ready} idle={!ready} resetKey={history.length} />
             </div>
             <input ref={inputRef} className="chat-input" value={draft} maxLength={500} autoComplete="off" autoCapitalize="off"
                    spellCheck={false} aria-label="your message" disabled={!ready}
