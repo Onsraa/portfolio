@@ -26,6 +26,7 @@ async function askAgent(messages, { onDelta }) {
         const asked = messages[messages.length - 1].content;
         // ask about films or series to see a hidden page being unlocked; say "flag" to see a guardrail replace a reply
         const reply = /movie|film|series|show|watch|cinema/i.test(asked) ? 'he has opinions about that. [[watching|here is what he watches]], judge for yourself.'
+            : /love|like/i.test(asked) ? 'three things.\n- family\n- climbing\n- expensive gadgets and techwear'
             : FAKE[fakeIndex++ % FAKE.length];
         await new Promise((r) => setTimeout(r, 1500));
         for (const piece of reply.match(/.{1,4}/g)) { onDelta(piece); await new Promise((r) => setTimeout(r, 40)); }
@@ -63,31 +64,26 @@ async function askAgent(messages, { onDelta }) {
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// types `text` out one character at a time; returns what is visible so far and whether it is done
-function useTyped(text, active, instant = false) {
-    const [n, setN] = useState(instant ? text.length : 0);
-    useEffect(() => {
-        if (!active || instant) return undefined;
-        if (reduced()) { setN(text.length); return undefined; }
-        setN(0);
-        const id = setInterval(() => setN((v) => (v >= text.length ? v : v + 1)), SPEED);
-        return () => clearInterval(id);
-    }, [text, active, instant]);
-    return { n, done: n >= text.length };
-}
+// the motion clock: whatever moves in the conversation (a line sliding, the whole thing rising) says for how long,
+// and every typewriter holds still meanwhile. so the narrator always moves first, then writes, whatever the case
+let stillUntil = 0;
+const holdTyping = (ms) => { stillUntil = Math.max(stillUntil, performance.now() + ms); };
+const moving = () => performance.now() < stillUntil;
 
-// like useTyped, but the text can keep growing (it streams in): typing carries on from where it is, never restarts
-function useTypedGrowing(text) {
-    const [n, setN] = useState(0);
-    const length = useRef(text.length);
-    length.current = text.length;
+// types `text` one character at a time. follow: the text keeps growing (a streamed reply), typing carries on from
+// where it is; otherwise a new text starts over. instant: shown at once (a restored conversation)
+function useTypewriter(text, { instant = false, follow = false } = {}) {
+    const [n, setN] = useState(instant ? text.length : 0);
+    const target = useRef(text.length);
+    target.current = text.length;
+    useEffect(() => { if (!follow) setN(instant ? text.length : 0); }, follow ? [] : [text, instant]);   // eslint-disable-line
     useEffect(() => {
-        if (reduced()) return undefined;
-        const id = setInterval(() => setN((v) => (v >= length.current ? v : v + 1)), SPEED);
+        if (instant || reduced()) return undefined;
+        const id = setInterval(() => { if (!moving()) setN((v) => (v >= target.current ? v : v + 1)); }, SPEED);
         return () => clearInterval(id);
-    }, []);
-    const shown = reduced() ? text.length : Math.min(n, text.length);
-    return { n: shown, caughtUp: shown >= text.length };
+    }, [instant]);
+    const shown = instant || reduced() ? text.length : Math.min(n, text.length);
+    return { n: shown, done: shown >= text.length };
 }
 
 function Caret() {
@@ -116,48 +112,71 @@ function Line({ k, who, avatar = false, children }) {
 // text the ai is typing: each letter fades in from a blur as it appears.
 // letters are grouped by word so lines still wrap between words. with `reserve`, the letters still to come
 // are laid out invisibly, so the text types in place instead of moving
+// how any narrator text is laid out: a line break starts a new line, and a line starting with "· " or "- " is a list
+// item (hanging indent, see .chat-item). letters past `n` are laid out invisibly when `reserve` is on, so the text
+// types in place. links are plain text until `live`, then turn into doors
 function Typing({ text, n, caret, reserve, links = [], live = false, animate = true }) {
-    // cut the text into plain and link segments, then each segment into words
-    const cuts = [];
-    let at = 0;
-    for (const l of links) {
-        if (l.start > at) cuts.push({ start: at, end: l.start });
-        cuts.push({ start: l.start, end: l.end, path: l.path });
-        at = l.end;
-    }
-    if (at < text.length) cuts.push({ start: at, end: text.length });
-
     const caretAt = caret ? n : -1;
-    const renderWords = (start, end) => {
+    const letter = (i, ch) => {
+        if (i < n) return <span key={i} className={animate ? 'chat-letter in' : 'chat-letter'}>{ch}</span>;
+        return reserve ? <span key={i} className="chat-letter chat-ghost">{ch}</span> : null;
+    };
+    // words of text[start, end), each kept on one line
+    const words = (start, end) => {
         const out = [];
         let i = start;
         for (const word of text.slice(start, end).split(/(?<= )/)) {
             const letters = [];
             for (const ch of word) {
                 if (i === caretAt) letters.push(<Caret key="caret" />);
-                if (i < n) letters.push(<span key={i} className={animate ? 'chat-letter in' : 'chat-letter'}>{ch}</span>);
-                else if (reserve) letters.push(<span key={i} className="chat-letter chat-ghost">{ch}</span>);
+                const l = letter(i, ch);
+                if (l) letters.push(l);
                 i++;
             }
             if (letters.length) out.push(<span key={i} className="chat-word">{letters}</span>);
         }
         return out;
     };
-
-    const out = cuts.map((c) => {
-        const words = renderWords(c.start, c.end);
-        if (!c.path) return <Fragment key={c.start}>{words}</Fragment>;
-        // a link is plain text while it types, and turns into a link once the whole reply is there
-        // (same element throughout, so the change to blue is a transition, not a swap)
+    // text[start, end) with its links
+    const segment = (start, end) => {
+        const out = [];
+        let at = start;
+        for (const l of links) {
+            if (l.end <= start || l.start >= end) continue;
+            if (l.start > at) out.push(<Fragment key={at}>{words(at, l.start)}</Fragment>);
+            const from = Math.max(l.start, start), to = Math.min(l.end, end);
+            // a link is plain text while it types, and turns into a link once the whole reply is there
+            // (same element throughout, so the change to blue is a transition, not a swap)
+            out.push(
+                <Link key={from} className={`chat-link${live ? ' live' : ''}`} to={l.path}
+                      tabIndex={live ? 0 : -1} aria-disabled={!live} onClick={(e) => { if (!live) e.preventDefault(); else unlock(l.path); }}>
+                    {words(from, to)}
+                </Link>,
+            );
+            at = to;
+        }
+        if (at < end) out.push(<Fragment key={at}>{words(at, end)}</Fragment>);
+        return out;
+    };
+    const rows = [];
+    let start = 0;
+    for (;;) {
+        const nl = text.indexOf('\n', start);
+        rows.push([start, nl === -1 ? text.length : nl]);
+        if (nl === -1) break;
+        start = nl + 1;
+    }
+    return rows.map(([a, b], r) => {
+        if (a > n && !reserve) return null;
+        const item = /^\s*[·•-]\s/.test(text.slice(a, b));
+        const last = r === rows.length - 1;
         return (
-            <Link key={c.start} className={`chat-link${live ? ' live' : ''}`} to={c.path}
-                  tabIndex={live ? 0 : -1} aria-disabled={!live} onClick={(e) => { if (!live) e.preventDefault(); else unlock(c.path); }}>
-                {words}
-            </Link>
+            <span key={a} className={`chat-row${item ? ' chat-item' : ''}`}>
+                {segment(a, b)}
+                {caretAt === b && (last || caretAt < text.length) && <Caret key="caret" />}
+            </span>
         );
     });
-    if (caretAt >= text.length) out.push(<Caret key="caret" />);
-    return out;
 }
 
 // while the narrator thinks: one word, dramatic and literal, its letters going in and out of focus in a slow wave.
@@ -186,7 +205,7 @@ function Thinking({ k, word, leaving }) {
 // a reply as it streams in. `complete`: nothing more is coming. `erasing`: a guardrail replaced it, it blurs out.
 // `afterThought`: the lamb is already there (it came with the thinking word), so it doesn't fade in again
 function Reply({ k, text, links, complete, erasing, onDone, afterThought }) {
-    const { n, caughtUp } = useTypedGrowing(text);
+    const { n, done: caughtUp } = useTypewriter(text, { follow: true });
     const done = complete && caughtUp;
     useEffect(() => { if (done) onDone?.(); }, [done, onDone]);
     // the whole reply is laid out from the start (invisible), so its lines are known before it types:
@@ -332,6 +351,7 @@ function useSlide(scrollRef, flowRef, atBottom, lead) {
         moved.forEach(({ el, dx, dy }) => {
             const timing = Math.abs(dx) >= 0.5 ? SLIDE : RISE;
             wait = Math.max(wait, timing.duration * 0.8);
+            holdTyping(timing.duration);   // nothing types while the conversation is moving
             el.getAnimations().forEach((an) => an.cancel());
             el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], timing);
         });
@@ -363,7 +383,7 @@ export default function Chat({ onClose }) {
     const scrollRef = useRef(null);
     const flowRef = useRef(null);
     const atBottom = useRef(restored ? memory.atBottom : true);   // follow new lines only if the visitor hasn't scrolled up to read
-    const greeting = useTyped(GREETING, true, restored);
+    const greeting = useTypewriter(GREETING, { instant: restored });
     const ready = greeting.done && !busy && !typing;
 
     // the greeting sits in the middle of the box and never moves vertically when the conversation starts:

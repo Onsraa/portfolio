@@ -36,3 +36,49 @@ export function validItem(input) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(reviewed)) throw new Error('reviewed must be a date (yyyy-mm-dd)');
     return { kind, title, rating, reviewed };
 }
+
+// the narrator's search over the whole list (see find_watching in model.js). scales to thousands of items:
+// one pass over the list in memory, at most 5 results back.
+const fold = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+export const FIND_WATCHING = {
+    type: 'function',
+    function: {
+        name: 'find_watching',
+        description: 'search the films and series teddy rated. returns at most 5 matches and how many matched in total.',
+        parameters: {
+            type: 'object',
+            properties: {
+                query: { type: 'string', description: 'words from a title, e.g. "severance". leave empty to browse.' },
+                kind: { type: 'string', enum: ['film', 'series', 'any'], description: 'film, series, or any (default).' },
+                min_rating: { type: 'number', description: 'only titles rated at least this (0 to 5).' },
+                sort: { type: 'string', enum: ['best', 'latest'], description: 'best: highest rated first. latest: most recently reviewed first (default).' },
+                limit: { type: 'integer', description: 'how many to return, 1 to 5 (default 5).' },
+            },
+            additionalProperties: false,
+        },
+    },
+};
+
+// items: [{ kind, title, rating, reviewed }]
+export function findWatching(items, { query = '', kind = 'any', min_rating, sort = 'latest', limit = 5 } = {}) {
+    const words = fold(query).split(' ').filter(Boolean);
+    const matches = items.filter((i) => {
+        if (kind === 'film' || kind === 'series') { if (i.kind !== kind) return false; }
+        if (typeof min_rating === 'number' && !(i.rating >= min_rating)) return false;
+        if (!words.length) return true;
+        const title = fold(i.title);
+        return words.every((w) => title.includes(w));
+    });
+    const by = sort === 'best'
+        ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (b.reviewed || '').localeCompare(a.reviewed || '')
+        : (a, b) => (b.reviewed || '').localeCompare(a.reviewed || '');
+    const n = Math.min(5, Math.max(1, Math.round(Number(limit) || 5)));
+    return {
+        total_matching: matches.length,
+        items: [...matches].sort(by).slice(0, n).map(({ kind: k, title, rating, reviewed }) => ({ kind: k, title, rating, reviewed })),
+    };
+}
+
+// totals for the narrator's instructions
+export const counts = (items) => ({ films: items.filter((i) => i.kind === 'film').length, series: items.filter((i) => i.kind === 'series').length });

@@ -40,7 +40,8 @@ export function clean(reply, { firstReply, system }) {
         return all;
     });
     // the voice has no em dashes and no semicolons; if one slips through, it becomes a comma / a full stop
-    out = out.replace(/\s*[—–]\s*/g, ', ').replace(/\s*;\s*/g, '. ').trim().slice(0, 700);
+    // no markdown either: *italics*, **bold**, `code` lose their marks
+    out = out.replace(/\s*[—–]\s*/g, ', ').replace(/\s*;\s*/g, '. ').replace(/(\*\*|\*|__|`)(\S[^*`_]*?\S|\S)\1/g, '$2').trim().slice(0, 700);
     // a 60-character run copied from the instructions means they're leaking
     const flat = (t) => t.toLowerCase().replace(/\s+/g, ' ');
     const sys = flat(system), o = flat(out);

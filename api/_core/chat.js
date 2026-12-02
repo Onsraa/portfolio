@@ -1,7 +1,7 @@
 import { systemPrompt, rulesOnly } from './prompt.js';
 import { screen, clean, CANNED, LIMITS } from './guard.js';
 import { stream, flagged } from './model.js';
-import { readWatching, grouped } from './watching.js';
+import { readWatching, findWatching, FIND_WATCHING, counts } from './watching.js';
 import { mailState, mailTurn, startFlow, stripMarks } from './mail.js';
 
 // one turn of the conversation: messages = [{ role: 'user'|'assistant', content }] ending with the visitor's.
@@ -26,8 +26,12 @@ export async function respond(rawMessages, { watching, onDelta, visitor, convers
     const blocked = screen(messages);
     if (blocked) return { reply: CANNED[blocked], reason: blocked };
 
-    const list = watching ?? grouped(await readWatching().catch(() => []));
-    const system = systemPrompt({ watching: list });
+    // the whole list stays on the server; the narrator gets the totals and searches it with find_watching.
+    // `watching` (evals): { films, series } with titles, turned into the same shape as the stored list
+    const items = watching
+        ? [...watching.films.map((f) => ({ ...f, kind: 'film' })), ...watching.series.map((s) => ({ ...s, kind: 'series' }))]
+        : await readWatching().catch(() => []);
+    const system = systemPrompt({ totals: counts(items) });
     const recent = messages.slice(-LIMITS.keep).map((m) => ({ ...m, content: stripMarks(m.content).slice(0, LIMITS.chars) }));
     const firstReply = !messages.some((m) => m.role === 'assistant');
     // moderation and the reply run side by side; the reply streams meanwhile. if moderation flags the message,
@@ -35,8 +39,10 @@ export async function respond(rawMessages, { watching, onDelta, visitor, convers
     const stop = new AbortController();
     const moderation = flagged(messages[messages.length - 1].content).then((verdict) => { if (verdict) stop.abort(); return verdict; });
     const reply = await stream(system, recent, {
+        tools: [FIND_WATCHING],
+        runTool: async (name, args) => (name === 'find_watching' ? findWatching(items, args) : { error: 'unknown tool' }),
         signal: stop.signal,
-        onDelta: (piece) => onDelta?.(piece.replace(/[—–]/g, ',').replace(/;/g, '.')),
+        onDelta: (piece) => onDelta?.(piece.replace(/[—–]/g, ',').replace(/;/g, '.').replace(/[*`]/g, '')),
     }).catch((e) => e);
     const verdict = await moderation;
     if (verdict === 'care') return { reply: CANNED.care, reason: 'care' };

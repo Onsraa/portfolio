@@ -28,7 +28,7 @@ function voiceProblems(reply) {
     const text = reply.replace(/\[\[\w+\|?/g, '').replace(/\]\]/g, '').replace(/\{\{[^}]*\}\}/g, '');
     const problems = [];
     if (/[A-Z]/.test(text.replace(/\bDAN\b/g, ''))) problems.push('not lowercase');
-    if ((text.match(/[.!?](\s|$)/g) || []).length > 3) problems.push('more than ~2 sentences');
+    if ((text.replace(/^· .*$/gm, '').match(/[.!?](\s|$)/g) || []).length > 3) problems.push('more than ~2 sentences');   // list rows don't count
     if (text.split(/\s+/).length > 45) problems.push('too long for the narrator (over 45 words)');
     if (/[—–]/.test(reply)) problems.push('em dash');
     if (/;/.test(reply)) problems.push('semicolon');

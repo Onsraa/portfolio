@@ -114,6 +114,7 @@ async function readIntent(draft, text) {
 we just asked for their email, and they answered: ${JSON.stringify(text)}
 if they want to change the draft (fix, add, remove, rewrite, "change the price to 90$"), apply the change yourself and return {"action":"edit","message":"<the full new draft, in their words>"}.
 if they want to see or reread their draft, return {"action":"show"}.
+if they ask something else or change the subject (a question about teddy, anything not about this message), return {"action":"question"}.
 otherwise return {"action":"other"}.` }], { maxTokens: 1500 });
         return JSON.parse(out.replace(/^```(json)?|```$/g, '').trim());
     } catch {
@@ -161,6 +162,7 @@ export async function mailTurn(state, text, { visitor, conversation, deliver = t
         if (typed) return recapFor(state.message, typed.email, typed.fixed);
         const email = findEmail(said);
         const intent = await readIntent(state.message, said);
+        if (intent.action === 'question') return null;   // a new subject: the narrator answers it, the message is let go
         if (intent.action === 'edit' && intent.message) return `${LINES.changed(intent.message.slice(0, 1500))} {{mail:email:${enc(intent.message)}}}`;
         if (intent.action === 'show') return `${LINES.draft(state.message)} {{mail:email:${enc(state.message)}}}`;
         if (email) return recapFor(state.message, email);
@@ -176,6 +178,7 @@ export async function mailTurn(state, text, { visitor, conversation, deliver = t
             return askEmailFor(state.message);
         }
         const intent = await readIntent(state.message, said);
+        if (intent.action === 'question') return null;
         if (intent.action === 'edit' && intent.message) return recapFor(intent.message.slice(0, 1500), state.email);
         if (intent.action === 'show') return recapFor(state.message, state.email);
         return `${LINES.confirmHelp} {{mail:confirm:${enc(state.message)}:${enc(state.email)}}}`;

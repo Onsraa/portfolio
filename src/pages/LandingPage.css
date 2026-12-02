@@ -95,7 +95,7 @@
 .l-chat-open span:last-child { padding-left: 8ch; }
 .chat { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); transition: height .25s cubic-bezier(.2, .7, .3, 1), top .25s cubic-bezier(.2, .7, .3, 1);   /* about the keyboard's own speed */ z-index: 30; background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 40px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px; line-height: 1.6; letter-spacing: .01em; animation: chatIn .4s ease-out both; }
 /* about a third of the screen each way; never too small to read on a phone */
-.chat-box { position: relative; display: flex; flex-direction: column; width: max(33vw, min(88vw, 340px)); height: max(33vh, min(60vh, 340px)); }
+.chat-box { position: relative; display: flex; flex-direction: column; width: max(33vw, min(88vw, 340px)); height: max(33vh, min(60vh, 360px)); }   /* room for the greeting, a first exchange and the space under it */
 .chat-convo { position: relative; flex: 1; min-height: 0; }
 .chat-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .chat-scroll::-webkit-scrollbar { display: none; }
@@ -104,7 +104,13 @@
 /* lines never shrink; only the space above the greeting does, then the flow overflows and scrolls */
 .chat-flow > * { flex-shrink: 0; }
 .chat-flow > .chat-lead { flex-shrink: 1; min-height: 0; }
-.chat-tail { height: 8px; }   /* with the gap above it: 40px under the last line, clear of the bottom blur */
+.chat-tail { height: 20px; }   /* with the gap above it: 52px under the last line, well clear of the 40px bottom blur */
+/* a narrator's text is laid out in rows: each line break is a row, a row starting with "· " is a list item */
+.chat-row { display: block; }
+.chat-item { padding-left: 2ch; text-indent: -2ch; }
+/* text-indent is inherited: only the row's first line hangs, never the letters inside it */
+.chat-item .chat-word, .chat-item .chat-letter, .chat-item .chat-link { text-indent: 0; }
+.chat-row + .chat-item, .chat-item + .chat-row { margin-top: 4px; }
 .chat-user + .chat-ai, .chat-ai + .chat-user { margin-top: 16px; }   /* extra room for the portraits */
 .chat-line { margin: 0; text-align: left; }
 .chat-user { text-align: right; }

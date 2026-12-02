@@ -34,5 +34,7 @@ export function parseReply(raw) {
     }
     text += raw.slice(at);
     // {{…}} markers belong to the message flow (see api/_core/mail.js): never shown
-    return { text: text.replace(/\{\{[^}]*\}\}/g, '').replace(/\s+$/, ''), links };
+    // list items written "- " or "• " are shown as "· " (same length, so link positions don't move)
+    const shown = text.replace(/\{\{[^}]*\}\}/g, '').replace(/^([ \t]*)[-•] /gm, '$1· ').replace(/\s+$/, '');
+    return { text: shown, links };
 }

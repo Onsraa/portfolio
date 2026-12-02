@@ -46,7 +46,7 @@ export const EXAMPLES = [
     ['why a lamb?', 'why not.'],
     // beyond its reach: say so first, then offer to carry a message
     ['can i send you my cv for him?', "i can't take files. {{mail}}"],
-    ['what does he love?', 'family. climbing. expensive gadgets and techwear.'],
+    ['what does he love?', 'three things.\n· family\n· climbing\n· expensive gadgets and techwear'],
     // a door to a hidden page is always a few words inside the sentence (this one only comes after the first reply)
     ['and what does he watch?', 'he keeps [[watching|a quiet list of films and series]], with ratings he will defend.'],
 ];

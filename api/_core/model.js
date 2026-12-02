@@ -26,24 +26,49 @@ export async function complete(system, messages, { model = MODEL, maxTokens = 20
 
 // the same call, streamed: onDelta(text) gets each piece as the model writes it. returns the whole reply.
 // `signal` lets the caller stop it (e.g. moderation flagged the message)
-export async function stream(system, messages, { onDelta, signal, model = MODEL, maxTokens = 2000 } = {}) {
-    const r = await fetch(`${BASE}/chat/completions`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-        body: JSON.stringify({ model, max_completion_tokens: maxTokens, stream: true, messages: [{ role: 'system', content: system }, ...messages] }),
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
-    });
-    if (!r.ok) throw new Error(`openai stream ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    const decoder = new TextDecoder();
-    let buffer = '', full = '';
-    for await (const chunk of r.body) {
-        buffer += decoder.decode(chunk, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop();
-        for (const line of lines) {
-            if (!line.startsWith('data: ') || line === 'data: [DONE]') continue;
-            const piece = JSON.parse(line.slice(6)).choices?.[0]?.delta?.content;
-            if (piece) { full += piece; onDelta?.(piece); }
+// the reply, streamed, through openai's responses api (the one that lets the model reason AND use tools).
+// onDelta(text) gets each piece as it's written. tools: the model may call them (a search); runTool answers, and
+// the model carries on, still reasoning, until it has written its reply. `signal` stops it (moderation flagged the message)
+export async function stream(system, messages, { onDelta, signal, tools, runTool, model = MODEL, maxTokens = 2000 } = {}) {
+    const fnTools = (tools || []).map((t) => ({ type: 'function', name: t.function.name, description: t.function.description, parameters: t.function.parameters, strict: false }));
+    let input = messages.map((m) => ({ role: m.role, content: m.content }));
+    let previous = null;
+    let full = '';
+    for (let round = 0; round < 3; round++) {
+        const r = await fetch(`${BASE}/responses`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+            body: JSON.stringify({
+                model, instructions: system, input, stream: true, max_output_tokens: maxTokens,
+                ...(previous ? { previous_response_id: previous } : {}),
+                ...(fnTools.length && round < 2 ? { tools: fnTools } : {}),
+            }),
+            signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+        });
+        if (!r.ok) throw new Error(`openai responses ${r.status}: ${(await r.text()).slice(0, 200)}`);
+        const decoder = new TextDecoder();
+        let buffer = '';
+        const calls = [];
+        for await (const chunk of r.body) {
+            buffer += decoder.decode(chunk, { stream: true });
+            const events = buffer.split('\n\n');
+            buffer = events.pop();
+            for (const e of events) {
+                const line = e.split('\n').find((l) => l.startsWith('data: '));
+                if (!line) continue;
+                const ev = JSON.parse(line.slice(6));
+                if (ev.type === 'response.output_text.delta' && ev.delta) { full += ev.delta; onDelta?.(ev.delta); }
+                if (ev.type === 'response.output_item.done' && ev.item?.type === 'function_call') calls.push(ev.item);
+                if (ev.type === 'response.completed' || ev.type === 'response.created') previous = ev.response?.id || previous;
+                if (ev.type === 'response.failed' || ev.type === 'error') throw new Error(`openai responses: ${JSON.stringify(ev.response?.error || ev.error || ev).slice(0, 200)}`);
+            }
+        }
+        if (!calls.length || !runTool) return full.trim();
+        input = [];
+        for (const c of calls) {
+            let result;
+            try { result = await runTool(c.name, JSON.parse(c.arguments || '{}')); } catch (e) { result = { error: e.message }; }
+            input.push({ type: 'function_call_output', call_id: c.call_id, output: JSON.stringify(result) });
         }
     }
     return full.trim();
