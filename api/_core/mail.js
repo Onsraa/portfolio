@@ -9,12 +9,12 @@ export const MARK = /\{\{mail(?::(\w+)(?::([^}]*))?)?\}\}/;
 export const stripMarks = (text) => String(text || '').replace(/\{\{[^}]*\}\}/g, '').trim();
 
 const LINES = {
-    askMessage: 'what message do you want to send him?',
-    askEmail: 'and your email, so he can answer?',
-    badEmail: "that doesn't look like an email. once more?",
-    sent: 'sent. teddy will come back to you soon.',
-    cancelled: 'as you wish.',
-    tooMany: 'he already has your words. give him time.',
+    askMessage: "go on. i'll carry it to him.",
+    askEmail: 'and where should his answer find you?',
+    badEmail: "that one won't find you. once more.",
+    sent: "it's on its way. he reads everything.",
+    cancelled: 'the words stay with you.',
+    tooMany: 'patience. he reads slower than you write.',
     failed: 'the message got lost on the way. try again later.',
 };
 const CANCEL = /^\s*(cancel|stop|never ?mind|nothing|forget it|no thanks?|annule|laisse tomber|rien)\b/i;
