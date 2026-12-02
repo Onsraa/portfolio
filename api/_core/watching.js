@@ -31,7 +31,8 @@ export function validItem(input) {
     const reviewed = String(input.reviewed || '').slice(0, 10);
     if (!kind) throw new Error('kind must be film or series');
     if (!title) throw new Error('title is required');
-    if (rating !== null && !(rating >= 0 && rating <= 5 && Math.round(rating * 2) === rating * 2)) throw new Error('rating must be 0 to 5, in halves');
+    // one decimal at most (4.8, not 4.85); rounding to tenths absorbs float noise like 4.8000000001
+    if (rating !== null && !(rating >= 0 && rating <= 5 && Math.abs(Math.round(rating * 10) - rating * 10) < 1e-9)) throw new Error('rating must be 0 to 5, with at most one decimal');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(reviewed)) throw new Error('reviewed must be a date (yyyy-mm-dd)');
     return { kind, title, rating, reviewed };
 }

@@ -60,7 +60,7 @@ function ItemForm({ value, onChange, onSubmit, submitLabel, onCancel }) {
                 <option value="series">series</option>
             </select>
             <input className="a-title" placeholder="title" value={value.title} onChange={set('title')} aria-label="title" required />
-            <input type="number" min="0" max="5" step="0.5" placeholder="—/5" value={value.rating ?? ''} onChange={set('rating')} aria-label="rating out of 5" />
+            <input type="number" min="0" max="5" step="0.1" placeholder="—/5" value={value.rating ?? ''} onChange={set('rating')} aria-label="rating out of 5" />
             <input type="date" value={value.reviewed} onChange={set('reviewed')} aria-label="reviewed on" required />
             <button type="submit">{submitLabel}</button>
             {onCancel && <button type="button" className="a-quiet" onClick={onCancel}>cancel</button>}
