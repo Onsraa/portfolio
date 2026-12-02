@@ -24,3 +24,6 @@
 .a-log-body { display: flex; flex-direction: column; gap: 16px; padding: 12px 0 8px 2ch; font-size: 12px; line-height: 1.6; }
 .a-turn p { margin: 0; }
 .a-who { display: inline-block; min-width: 10ch; margin-right: 1ch; color: var(--caption); }
+.a-msg { display: flex; flex-direction: column; gap: 6px; }
+.a-msg-body { margin: 0; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+.a-msg a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }

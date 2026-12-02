@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import HiddenPage from './HiddenPage';
+import HiddenPage, { Locked } from './HiddenPage';
+import { isUnlocked } from '../data/hiddenPages';
 import Veil from './Veil';
 import placeholder from '../data/watching.json';
 import './WatchingPage.css';
@@ -24,11 +25,16 @@ const rating = (r) => (r == null ? '—' : `${r}/5`);
 // a centred box like the chat's, a bit larger: films on the left, series on the right, newest review first.
 // it scrolls with the same soft edges as the conversation
 export default function WatchingPage() {
+    if (!isUnlocked('/watching')) return <Locked />;
+    return <Watching />;
+}
+
+function Watching() {
     const watching = useWatching();
     let n = 0;
     const delay = () => ({ animationDelay: `${0.06 * n++ + 0.1}s` });
     return (
-        <HiddenPage title="watching" className="w-page">
+        <HiddenPage title="watching" className="w-page" clickAway>
             <div className="w-stage">
                 <div className="w-box">
                     <div className="w-scroll">

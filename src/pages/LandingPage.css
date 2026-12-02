@@ -25,7 +25,6 @@
 @media (min-width: 641px) {
   .landing-page .l-line { position: absolute; grid-area: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); }
 }
-.landing-page .l-email { grid-column: 1 / -1; grid-row: 3; justify-self: center; align-self: end; text-align: center; }
 
 .l-foot { grid-column: 2; grid-row: 3; align-self: end; justify-self: end; margin: 0 -40px -40px 0; }
 .l-fig { position: relative; z-index: 1; margin: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
@@ -59,21 +58,17 @@
 @keyframes lineIn { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: blur(0); } }
 @keyframes lineOut { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(10px); } }
 
-@media (min-width: 641px) and (max-width: 900px) {
-  .landing-page .l-email { grid-row: 1; align-self: start; }
-}
 @media (max-width: 640px) {
   .l-panel { font-size: 13px; }
-  .landing-page { display: flex; flex-direction: column; gap: 128px; padding: 48px 24px 0; }
+  /* stacked near the top, small gaps; the figure sits at the bottom of the screen */
+  .landing-page { display: flex; flex-direction: column; gap: 40px; padding: 40px 24px 0; }
   .landing-page h2 { font-size: 16px; }
   .landing-page p { font-size: 12px; }
   .landing-page .l-line { padding: 0; font-size: 13px; }
-  .landing-page .l-email { align-self: center; order: -1; }
-  /* on the phone the email sits at the top centre, so the lamb goes just above it */
-  .l-logo { position: static; transform: none; order: -2; align-self: center; height: 32px; margin-bottom: -96px; }
-  .l-bl { align-self: stretch; gap: 128px; }
+  .l-logo { position: static; transform: none; align-self: center; height: 32px; margin-bottom: -8px; }
+  .l-bl { align-self: stretch; gap: 40px; }
   .l-tr { text-align: right; }
-  .l-foot { position: sticky; bottom: 0; z-index: 2; align-self: stretch; margin: 110px -24px 0; }
+  .l-foot { position: sticky; bottom: 0; z-index: 2; align-self: stretch; margin: auto -24px 0; padding-top: 24px; }
   .l-veil { display: block; }
   .l-fig { gap: 0; }
   .l-fig figcaption { padding: 12px 24px 8px; }
@@ -90,7 +85,7 @@
 /* the chat: the page goes blank; the conversation lives in an invisible box centred on the screen */
 .l-chat-open { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; letter-spacing: inherit; white-space: pre; display: flex; flex-direction: column; gap: 6px; }
 .l-chat-open span:last-child { padding-left: 8ch; }
-.chat { position: fixed; inset: 0; z-index: 30; background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 40px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px; line-height: 1.6; letter-spacing: .01em; animation: chatIn .4s ease-out both; }
+.chat { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); z-index: 30; background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 40px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px; line-height: 1.6; letter-spacing: .01em; animation: chatIn .4s ease-out both; }
 /* about a third of the screen each way; never too small to read on a phone */
 .chat-box { position: relative; display: flex; flex-direction: column; width: max(33vw, min(88vw, 340px)); height: max(33vh, min(60vh, 340px)); }
 .chat-convo { position: relative; flex: 1; min-height: 0; }
@@ -149,5 +144,5 @@
 .chat-esc { position: absolute; top: 40px; right: 40px; font: inherit; font-size: 12px; color: var(--caption); background: none; border: 0; cursor: pointer; }
 @keyframes chatIn { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: blur(0); } }
 @keyframes caretBlink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
-@media (max-width: 640px) { .chat { padding: 24px; font-size: 13px; } .chat-esc { top: 24px; right: 24px; } .chat-note { bottom: 24px; padding: 0 24px; font-size: 10px; } }
+@media (max-width: 640px) { .chat { padding: 24px; font-size: 13px; } .chat-box { width: 100%; height: calc(var(--vvh, 100dvh) - 120px); } .chat-esc { top: 24px; right: 24px; } .chat-note { bottom: 24px; padding: 0 24px; font-size: 10px; } }
 @media (prefers-reduced-motion: reduce) { .chat { animation-duration: .01s; } .chat-caret, .chat-letter.in, .chat-avatar.in, .chat-wave { animation: none; } .chat-letter.out { display: none; } }

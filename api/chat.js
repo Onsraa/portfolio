@@ -37,7 +37,7 @@ export default async function handler(req, res) {
     } catch { /* limiter down: let it through */ }
 
     try {
-        const { reply, reason } = await respond(trusted(messages), { onDelta: (d) => event({ t: 'delta', d }) });
+        const { reply, reason } = await respond(trusted(messages), { onDelta: (d) => event({ t: 'delta', d }), visitor, conversation });
         const last = messages[messages.length - 1];
         await logTurn(conversation, { visitor: String(last?.content || ''), reply, reason }).catch((e) => console.error('log', e.message));
         return finish(reply);

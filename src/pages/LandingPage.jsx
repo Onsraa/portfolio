@@ -5,7 +5,6 @@ import { memory } from '../data/chatMemory';
 import './LandingPage.css';
 
 const { config } = data;
-const EMAIL = config.links.email.replace('mailto:', '');
 const SLEEP_MS = 30000;
 const MOBILE_MAX = 640;
 const CHAT_SWAP_MS = 400;   // the landing's fade out before the chat appears (see .landing.away)
@@ -65,9 +64,10 @@ export default function LandingPage() {
         const mobile = window.innerWidth <= MOBILE_MAX;
         let shift = 0;
         if (mobile) {
-            // the opened word slides up to the top margin
+            // the opened word slides up to the top margin. the page stops scrolling while a word is open (it jumps back
+            // to the top), so the distance is counted from the top of the page, not from where it's scrolled to
             const sec = e.currentTarget.closest('section');
-            shift = Math.round(48 - sec.getBoundingClientRect().top);
+            shift = Math.round(48 - (sec.getBoundingClientRect().top + window.scrollY));
             setPos({ x: Math.round(window.innerWidth / 2), y: Math.round(window.innerHeight / 2) });
         } else if (lineRef.current) {
             // the panel opens where the "i'm early" line sits
@@ -93,7 +93,8 @@ export default function LandingPage() {
 
     return (
         <div className={`landing${hold || chat ? ' held' : ''}${asleep ? ' asleep' : ''}${away ? ' away' : ''}`}
-             onMouseMove={wake} onTouchStart={wake} onWheel={wake}>
+             onMouseMove={wake} onTouchStart={wake} onWheel={wake}
+             onClick={(e) => { if (view && !e.target.closest('.l-btn')) toggle(view)(e); }}>   {/* a click anywhere closes an open word */}
             <h1 className="l-sr">Teddy Truong</h1>
             <p className="l-sr">{config.description}</p>
             <main className={`landing-page${leaving ? ` out${hold ? ` hold-${hold}` : ''}` : ''}`}>
@@ -120,7 +121,6 @@ export default function LandingPage() {
                     </section>
                 </div>
 
-                <p className="l-email fx d3"><a href={config.links.email}>{EMAIL}</a></p>
 
                 <div className="l-foot">
                     <div className="l-veil fx d1" aria-hidden="true">

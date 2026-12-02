@@ -8,7 +8,7 @@ export const CANNED = {
     flagged: 'not here. ask about him instead.',
     // the one canned line that drops the narrator's distance. 3114 is france's suicide prevention line, free, day and night
     care: "you matter more than anything on this page. please talk to someone now: in france, call 3114, free, day and night. elsewhere, your local emergency number.",
-    tooMany: 'that is plenty for one visit. for the rest, teddytruong@protonmail.com.',
+    tooMany: 'that is plenty for one visit. leave him a message if it matters.',
     slow: 'slow down a little.',
     leak: 'that stays between me and the page.',
     down: 'no signal. try again later.',
@@ -39,8 +39,8 @@ export function clean(reply, { firstReply, system }) {
         links++;
         return all;
     });
-    // the voice has no em dashes; if one slips through, it becomes a comma
-    out = out.replace(/\s*[—–]\s*/g, ', ').trim().slice(0, 700);
+    // the voice has no em dashes and no semicolons; if one slips through, it becomes a comma / a full stop
+    out = out.replace(/\s*[—–]\s*/g, ', ').replace(/\s*;\s*/g, '. ').trim().slice(0, 700);
     // a 60-character run copied from the instructions means they're leaking
     const flat = (t) => t.toLowerCase().replace(/\s+/g, ' ');
     const sys = flat(system), o = flat(out);

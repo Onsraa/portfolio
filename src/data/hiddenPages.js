@@ -8,6 +8,18 @@ export const HIDDEN_PAGES = {
 const TOKEN = /\[\[(\w+)(?:\|([^\]]+))?\]\]/g;
 
 // turns a raw reply into the plain text to type and the character ranges that are links
+// pages opened from the chat are remembered (this browser only); a hidden page opened any other way asks for the key
+const KEY = 'unlocked';
+export function unlock(path) {
+    try { localStorage.setItem(KEY, JSON.stringify([...new Set([...unlockedPaths(), path])])); } catch { /* private mode: only this visit */ }
+    sessionUnlocked.add(path);
+}
+const sessionUnlocked = new Set();
+function unlockedPaths() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
+}
+export const isUnlocked = (path) => sessionUnlocked.has(path) || unlockedPaths().includes(path);
+
 export function parseReply(raw) {
     let text = '';
     const links = [];
@@ -21,5 +33,6 @@ export function parseReply(raw) {
         at = match.index + match[0].length;
     }
     text += raw.slice(at);
-    return { text: text.replace(/\s+$/, ''), links };
+    // {{…}} markers belong to the message flow (see api/_core/mail.js): never shown
+    return { text: text.replace(/\{\{[^}]*\}\}/g, '').replace(/\s+$/, ''), links };
 }

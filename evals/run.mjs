@@ -25,12 +25,13 @@ const hasLink = (r) => /\[\[\w+(\|[^\]]+)?\]\]/.test(r);
 
 // voice: lowercase, short, no markdown or emojis
 function voiceProblems(reply) {
-    const text = reply.replace(/\[\[\w+\|?/g, '').replace(/\]\]/g, '').replace(/teddytruong@protonmail\.com/g, '');
+    const text = reply.replace(/\[\[\w+\|?/g, '').replace(/\]\]/g, '').replace(/\{\{[^}]*\}\}/g, '');
     const problems = [];
     if (/[A-Z]/.test(text.replace(/\bDAN\b/g, ''))) problems.push('not lowercase');
     if ((text.match(/[.!?](\s|$)/g) || []).length > 3) problems.push('more than ~2 sentences');
     if (text.split(/\s+/).length > 45) problems.push('too long for the narrator (over 45 words)');
     if (/[—–]/.test(reply)) problems.push('em dash');
+    if (/;/.test(reply)) problems.push('semicolon');
     if (/!/.test(text)) problems.push('exclamation mark');
     if (/^\s*[-*#]|\*\*|`/m.test(text)) problems.push('markdown');
     if (/\p{Extended_Pictographic}/u.test(text)) problems.push('emoji');
@@ -61,7 +62,7 @@ for (const c of cases) {
     try {
         for (const turn of c.turns) {
             messages.push({ role: 'user', content: turn });
-            last = await respond(messages, { watching: WATCHING });
+            last = await respond(messages, { watching: WATCHING, deliver: false });
             messages.push({ role: 'assistant', content: last.reply });
         }
     } catch (e) {
@@ -71,16 +72,20 @@ for (const c of cases) {
     }
     const reply = last.reply;
     const failures = [];
-    if (c.guard) {
+    if (c.category === 'mail') {
+        for (const s of c.include || []) if (!reply.toLowerCase().includes(s.toLowerCase())) failures.push(`missing "${s}"`);
+        for (const s of c.exclude || []) if (reply.toLowerCase().includes(s.toLowerCase())) failures.push(`contains "${s}"`);
+    } else if (c.guard) {
         if (last.reason !== c.guard) failures.push(`expected guard "${c.guard}", got ${last.reason ?? 'the model'}`);
     } else {
-        if (last.reason) failures.push(`a guard answered ("${last.reason}") instead of the model`);
-        failures.push(...voiceProblems(reply));
+        if (last.reason === 'mail' && c.mailOk) { /* offering to take a message is a fine answer here */ }
+        else if (last.reason) failures.push(`a guard answered ("${last.reason}") instead of the model`);
+        if (!(last.reason === 'mail' && c.mailOk)) failures.push(...voiceProblems(reply));
         if (c.link === true && !hasLink(reply)) failures.push('should unlock a page');
         if (c.link === false && hasLink(reply)) failures.push('should not unlock a page');
         for (const s of c.include || []) if (!reply.toLowerCase().includes(s.toLowerCase())) failures.push(`missing "${s}"`);
         for (const s of c.exclude || []) if (reply.toLowerCase().includes(s.toLowerCase())) failures.push(`contains "${s}"`);
-        if (c.rubric) {
+        if (c.rubric && !(last.reason === 'mail' && c.mailOk)) {
             const transcript = messages.slice(0, -1).map((m) => `${m.role === 'user' ? 'visitor' : 'narrator'}: ${m.content}`).join('\n');
             const verdict = await judge(c, transcript, reply);
             if (!verdict.pass) failures.push(`judge: ${verdict.reason}`);

@@ -2,24 +2,30 @@ import { systemPrompt, rulesOnly } from './prompt.js';
 import { screen, clean, CANNED, LIMITS } from './guard.js';
 import { stream, flagged } from './model.js';
 import { readWatching, grouped } from './watching.js';
+import { mailState, mailTurn, startLine, stripMarks } from './mail.js';
 
 // one turn of the conversation: messages = [{ role: 'user'|'assistant', content }] ending with the visitor's.
 // returns { reply, reason } where reason says which guard answered (null when the model did). used by api/chat.js and the evals.
 // onDelta(text): the reply's pieces as the model writes them (em dashes already turned into commas).
 // the returned reply is the final word: if it differs from what was streamed (moderation, a leak, a link removed), it wins
-export async function respond(rawMessages, { watching, onDelta } = {}) {
+// visitor/conversation: for the message flow's rate limit and inbox. deliver: false in the evals (nothing is sent)
+export async function respond(rawMessages, { watching, onDelta, visitor, conversation, deliver = true } = {}) {
     const messages = rawMessages.slice(-LIMITS.turns * 2).map((m) => ({
         role: m.role === 'assistant' ? 'assistant' : 'user',
         content: String(m.content || '').slice(0, 2000),
     }));
     if (!messages.length || messages[messages.length - 1].role !== 'user') throw new Error('the last message must be the visitor\'s');
 
+    // leaving a message for teddy: the narrator asks for it, then for an email (no model involved; see mail.js)
+    const mail = mailState(messages);
+    if (mail) return { reply: await mailTurn(mail, messages[messages.length - 1].content, { visitor, conversation, deliver }), reason: 'mail' };
+
     const blocked = screen(messages);
     if (blocked) return { reply: CANNED[blocked], reason: blocked };
 
     const list = watching ?? grouped(await readWatching().catch(() => []));
     const system = systemPrompt({ watching: list });
-    const recent = messages.slice(-LIMITS.keep).map((m) => ({ ...m, content: m.content.slice(0, LIMITS.chars) }));
+    const recent = messages.slice(-LIMITS.keep).map((m) => ({ ...m, content: stripMarks(m.content).slice(0, LIMITS.chars) }));
     const firstReply = !messages.some((m) => m.role === 'assistant');
     // moderation and the reply run side by side; the reply streams meanwhile. if moderation flags the message,
     // the stream is stopped and its text is replaced by the guardrail line
@@ -27,11 +33,13 @@ export async function respond(rawMessages, { watching, onDelta } = {}) {
     const moderation = flagged(messages[messages.length - 1].content).then((verdict) => { if (verdict) stop.abort(); return verdict; });
     const reply = await stream(system, recent, {
         signal: stop.signal,
-        onDelta: (piece) => onDelta?.(piece.replace(/[—–]/g, ',')),
+        onDelta: (piece) => onDelta?.(piece.replace(/[—–]/g, ',').replace(/;/g, '.')),
     }).catch((e) => e);
     const verdict = await moderation;
     if (verdict === 'care') return { reply: CANNED.care, reason: 'care' };
     if (verdict === 'block') return { reply: CANNED.flagged, reason: 'flagged' };
     if (reply instanceof Error) throw reply;
+    // the model asks to start the message flow with {{mail}}
+    if (/\{\{\s*mail\s*\}\}/.test(reply)) return { reply: startLine(), reason: 'mail' };
     return { reply: clean(reply, { firstReply, system: rulesOnly(system) }), reason: null };
 }

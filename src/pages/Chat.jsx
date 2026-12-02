@@ -1,5 +1,5 @@
 import { Link } from '../router';
-import { parseReply } from '../data/hiddenPages';
+import { parseReply, unlock } from '../data/hiddenPages';
 import { memory, forget } from '../data/chatMemory';
 import Veil from './Veil';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -151,7 +151,7 @@ function Typing({ text, n, caret, reserve, links = [], live = false, animate = t
         // (same element throughout, so the change to blue is a transition, not a swap)
         return (
             <Link key={c.start} className={`chat-link${live ? ' live' : ''}`} to={c.path}
-                  tabIndex={live ? 0 : -1} aria-disabled={!live} onClick={(e) => { if (!live) e.preventDefault(); }}>
+                  tabIndex={live ? 0 : -1} aria-disabled={!live} onClick={(e) => { if (!live) e.preventDefault(); else unlock(c.path); }}>
                 {words}
             </Link>
         );
@@ -401,6 +401,22 @@ export default function Chat({ onClose }) {
         setTimeout(onClose, 400);
     }, [onClose]);
 
+    // on phones the keyboard shrinks the visible area: the chat follows it, so what's being typed stays in view,
+    // and gets the whole screen back when the keyboard closes
+    useEffect(() => {
+        const vv = window.visualViewport;
+        if (!vv) return undefined;
+        const fit = () => {
+            const root = document.documentElement.style;
+            root.setProperty('--vvh', `${vv.height}px`);
+            root.setProperty('--vvt', `${vv.offsetTop}px`);
+        };
+        fit();
+        vv.addEventListener('resize', fit);
+        vv.addEventListener('scroll', fit);
+        return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
+    }, []);
+
     // the real input is invisible and always focused: the visitor just types
     useEffect(() => {
         const focus = () => inputRef.current?.focus();
@@ -450,6 +466,8 @@ export default function Chat({ onClose }) {
             let cut = raw.slice(0, raw.search(/\S*$/));
             const openLink = cut.lastIndexOf('[[');
             if (openLink > cut.lastIndexOf(']]')) cut = cut.slice(0, openLink);
+            const openMark = cut.lastIndexOf('{{');
+            if (openMark > cut.lastIndexOf('}}')) cut = cut.slice(0, openMark);
             return cut;
         };
         // the thinking word leaves in the same update the reply arrives in, so the lamb never blinks between them
