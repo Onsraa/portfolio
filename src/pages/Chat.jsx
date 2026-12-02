@@ -1,5 +1,5 @@
 import { Link } from '../router';
-import { parseReply } from '../data/hiddenPages';
+import { parseReply, unlock } from '../data/hiddenPages';
 import { memory, forget } from '../data/chatMemory';
 import Veil from './Veil';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -8,8 +8,10 @@ const GREETING = 'hello. what do you want?';
 const SPEED = 38; // ms per character
 const SLIDE = { duration: 550, easing: 'cubic-bezier(.22,.8,.24,1)' };   // a line changing side
 const RISE = { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' };      // lines going up; quick so a wrapped line being typed stays visible
-// the only place that talks to the backend (api/chat.js). messages = [{ role, content }]
-// `npm run dev` has no /api, so it answers with fake lines to try the interface; a production build calls the backend
+// the only place that talks to the backend (api/chat.js). messages = [{ role, content, sig }]: the narrator's lines go
+// back with the signature the server gave them. the reply streams: onDelta(piece) for each piece, then it resolves with
+// the final { reply, sig } (which wins over the pieces: a guardrail may have replaced them).
+// `npm run dev` has no /api, so it streams fake lines to try the interface; a production build calls the backend
 const FAKE = [
     'interesting. i was early to that one too.',
     'teddy builds things before they have names. dressyou is the latest.',
@@ -17,15 +19,17 @@ const FAKE = [
     "i'm a placeholder. the real answers come once the backend is plugged in.",
 ];
 let fakeIndex = 0;
+const NO_SIGNAL = 'no signal. try again later.';
 
-// messages = [{ role, content, sig }]: the narrator's lines go back with the signature the server gave them
-async function askAgent(messages) {
+async function askAgent(messages, { onDelta }) {
     if (import.meta.env.DEV && !import.meta.env.VITE_REAL_API) {
-        await new Promise((r) => setTimeout(r, 1800));
-        // ask about films or series to see a hidden page being unlocked
         const asked = messages[messages.length - 1].content;
-        if (/movie|film|series|show|watch|cinema/i.test(asked)) return { reply: 'he has opinions about that. [[watching|here is what he watches]], judge for yourself.' };
-        return { reply: FAKE[fakeIndex++ % FAKE.length] };
+        // ask about films or series to see a hidden page being unlocked; say "flag" to see a guardrail replace a reply
+        const reply = /movie|film|series|show|watch|cinema/i.test(asked) ? 'he has opinions about that. [[watching|here is what he watches]], judge for yourself.'
+            : FAKE[fakeIndex++ % FAKE.length];
+        await new Promise((r) => setTimeout(r, 1500));
+        for (const piece of reply.match(/.{1,4}/g)) { onDelta(piece); await new Promise((r) => setTimeout(r, 40)); }
+        return { reply: /flag/.test(asked) ? 'not here. ask about him instead.' : reply };
     }
     if (!memory.conversation) memory.conversation = crypto.randomUUID();
     try {
@@ -34,10 +38,26 @@ async function askAgent(messages) {
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ messages, conversation: memory.conversation }),
         });
-        const data = await r.json();
-        return { reply: data.reply || 'no signal. try again later.', sig: data.sig };   // guarded answers (spam, rate limit…) also come as a reply
+        if (!r.ok || !r.body) return { reply: (await r.json().catch(() => ({}))).reply || NO_SIGNAL };
+        const decoder = new TextDecoder();
+        const reader = r.body.getReader();
+        let buffer = '';
+        for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const events = buffer.split('\n\n');
+            buffer = events.pop();
+            for (const e of events) {
+                if (!e.startsWith('data: ')) continue;
+                const data = JSON.parse(e.slice(6));
+                if (data.t === 'delta') onDelta(data.d);
+                if (data.t === 'done') return { reply: data.text, sig: data.sig };
+            }
+        }
+        return { reply: NO_SIGNAL };
     } catch {
-        return { reply: 'no signal. try again later.' };
+        return { reply: NO_SIGNAL };
     }
 }
 
@@ -54,6 +74,20 @@ function useTyped(text, active, instant = false) {
         return () => clearInterval(id);
     }, [text, active, instant]);
     return { n, done: n >= text.length };
+}
+
+// like useTyped, but the text can keep growing (it streams in): typing carries on from where it is, never restarts
+function useTypedGrowing(text) {
+    const [n, setN] = useState(0);
+    const length = useRef(text.length);
+    length.current = text.length;
+    useEffect(() => {
+        if (reduced()) return undefined;
+        const id = setInterval(() => setN((v) => (v >= length.current ? v : v + 1)), SPEED);
+        return () => clearInterval(id);
+    }, []);
+    const shown = reduced() ? text.length : Math.min(n, text.length);
+    return { n: shown, caughtUp: shown >= text.length };
 }
 
 function Caret() {
@@ -117,7 +151,7 @@ function Typing({ text, n, caret, reserve, links = [], live = false, animate = t
         // (same element throughout, so the change to blue is a transition, not a swap)
         return (
             <Link key={c.start} className={`chat-link${live ? ' live' : ''}`} to={c.path}
-                  tabIndex={live ? 0 : -1} aria-disabled={!live} onClick={(e) => { if (!live) e.preventDefault(); }}>
+                  tabIndex={live ? 0 : -1} aria-disabled={!live} onClick={(e) => { if (!live) e.preventDefault(); else unlock(c.path); }}>
                 {words}
             </Link>
         );
@@ -126,38 +160,43 @@ function Typing({ text, n, caret, reserve, links = [], live = false, animate = t
     return out;
 }
 
-// while the narrator thinks: a stage direction, typed where the reply will be, then blurred away when it arrives
-const THOUGHTS = [
-    '(a pause.)', '(the page turns.)', '(somewhere, a lamb.)', '(he would know.)', '(ink, drying.)',
-    '(the narrator considers.)', '(a breath.)', '(the wolf listens.)', '(dust, settling.)', '(a drawer opens.)',
-    '(the lamp flickers.)', '(pages, searched.)', '(quiet, for a moment.)', '(the typewriter hesitates.)', '(a thought, forming.)',
-];
-const THOUGHT_AFTER_MS = 500;   // quick answers never show one
-const THOUGHT_OUT_MS = 300;
-let lastThought = '';
-function pickThought() {
-    const choices = THOUGHTS.filter((t) => t !== lastThought);
-    lastThought = choices[Math.floor(Math.random() * choices.length)];
-    return lastThought;
+// while the narrator thinks: one word, dramatic and literal, its letters going in and out of focus in a slow wave.
+// it stands where the reply will be, with the lamb, and blurs out when the first words arrive
+const THINKING = ['deliberating', 'contemplating', 'ruminating', 'pondering', 'brooding', 'musing', 'meditating',
+    'considering', 'weighing', 'divining', 'conjuring', 'scheming', 'dwelling', 'reflecting'];
+const THINKING_AFTER_MS = 650;   // quick answers never show one; and on the first send, the greeting has finished sliding
+const THINKING_OUT_MS = 300;
+let lastThinking = '';
+function pickThinking() {
+    const choices = THINKING.filter((t) => t !== lastThinking);
+    lastThinking = choices[Math.floor(Math.random() * choices.length)];
+    return lastThinking;
 }
 
-function Thought({ k, text, leaving }) {
-    const { n } = useTyped(text, true);
+function Thinking({ k, word, leaving }) {
     return (
         <Line k={k} who="ai" avatar={{ delay: 0 }}>
-            <span className={`chat-thought${leaving ? ' out' : ''}`}><Typing text={text} n={n} caret={!leaving} reserve /></span>
+            <span className={`chat-thinking${leaving ? ' out' : ''}`} aria-label={word}>
+                {word.split('').map((ch, i) => <span key={i} className="chat-wave" style={{ animationDelay: `${i * 90}ms` }}>{ch}</span>)}
+            </span>
         </Line>
     );
 }
 
-// `afterThought`: the lamb is already there (it came with the stage direction), so it doesn't fade in again
-function Reply({ k, text, links, onDone, afterThought }) {
-    const { n, done } = useTyped(text, true);
+// a reply as it streams in. `complete`: nothing more is coming. `erasing`: a guardrail replaced it, it blurs out.
+// `afterThought`: the lamb is already there (it came with the thinking word), so it doesn't fade in again
+function Reply({ k, text, links, complete, erasing, onDone, afterThought }) {
+    const { n, caughtUp } = useTypedGrowing(text);
+    const done = complete && caughtUp;
     useEffect(() => { if (done) onDone?.(); }, [done, onDone]);
     // the whole reply is laid out from the start (invisible), so its lines are known before it types:
     // the conversation moves up once, then the letters fill in place without words jumping to the next line
     // the portrait comes in with the first letter
-    return <Line k={k} who="ai" avatar={afterThought ? 'static' : n > 0 && { delay: 0 }}><Typing text={text} n={n} caret={!done} reserve links={links} live={done} /></Line>;
+    return (
+        <Line k={k} who="ai" avatar={afterThought ? 'static' : n > 0 && { delay: 0 }}>
+            <span className={erasing ? 'chat-erasing' : undefined}><Typing text={text} n={n} caret={!done && !erasing} reserve links={links} live={done} /></span>
+        </Line>
+    );
 }
 
 // wraps text into lines of at most `cols` characters, breaking between words when it can
@@ -312,7 +351,7 @@ export default function Chat({ onClose }) {
     const [busy, setBusy] = useState(false);      // waiting for the answer
     const [typing, setTyping] = useState(!restored);   // an assistant line is still being typed
     const [closing, setClosing] = useState(false);
-    const [thought, setThought] = useState(null);   // { text, leaving } while the narrator thinks
+    const [thinking, setThinking] = useState(null);   // { word, leaving } while the narrator thinks
     const [lead, setLead] = useState(() => (restored ? memory.lead : 0));   // empty space above the greeting so it starts in the middle of the box
     const inputRef = useRef(null);
     const mounted = useRef(true);
@@ -333,7 +372,8 @@ export default function Chat({ onClose }) {
         const measure = () => {
             const greet = flowRef.current?.querySelector('.chat-line');
             if (boxRef.current && greet) {
-                const value = Math.max(0, boxRef.current.clientHeight / 2 - greet.offsetHeight / 2);
+                const gap = parseFloat(getComputedStyle(flowRef.current).rowGap) || 0;   // between the space and the greeting
+                const value = Math.max(0, boxRef.current.clientHeight / 2 - greet.offsetHeight / 2 - gap);
                 memory.lead = value;
                 setLead(value);
             }
@@ -346,7 +386,7 @@ export default function Chat({ onClose }) {
 
     // the chat is open: remember it, and what is in it, for when the visitor comes back from a hidden page
     useEffect(() => { memory.open = true; }, []);
-    useEffect(() => { memory.history = history.map((m) => ({ ...m, fresh: false })); }, [history]);
+    useEffect(() => { memory.history = history.filter((m) => m.complete !== false).map((m) => ({ ...m, fresh: false, erasing: false })); }, [history]);
     useEffect(() => { memory.draft = draft; }, [draft]);
 
     // back at the exact scroll position (runs before useSlide below, which would otherwise follow the bottom)
@@ -361,6 +401,22 @@ export default function Chat({ onClose }) {
         setClosing(true);
         setTimeout(onClose, 400);
     }, [onClose]);
+
+    // on phones the keyboard shrinks the visible area: the chat follows it, so what's being typed stays in view,
+    // and gets the whole screen back when the keyboard closes
+    useEffect(() => {
+        const vv = window.visualViewport;
+        if (!vv) return undefined;
+        const fit = () => {
+            const root = document.documentElement.style;
+            root.setProperty('--vvh', `${vv.height}px`);
+            root.setProperty('--vvt', `${vv.offsetTop}px`);
+        };
+        fit();
+        vv.addEventListener('resize', fit);
+        vv.addEventListener('scroll', fit);
+        return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
+    }, []);
 
     // the real input is invisible and always focused: the visitor just types
     useEffect(() => {
@@ -388,22 +444,66 @@ export default function Chat({ onClose }) {
         setHistory(next);
         setDraft('');
         setBusy(true);
+        const at = next.length;   // where the reply goes in the history
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        // one movement at a time: even an instant answer waits for the visitor's line to settle
+        // (on the first send, for the greeting's slide to the left to finish)
+        const settled = wait(history.length === 0 ? SLIDE.duration + 100 : 350);
+
+        // the thinking word, if the answer takes a moment; it blurs out before the first words are written
         let shown = false;
-        const showThought = setTimeout(() => { shown = true; setThought({ text: pickThought(), leaving: false }); }, THOUGHT_AFTER_MS);
-        const { reply, sig } = await askAgent(next.map((m) => ({ role: m.role, content: m.raw ?? m.text, sig: m.sig })));
-        clearTimeout(showThought);
-        const message = { role: 'assistant', raw: reply, sig, ...parseReply(reply) };   // raw keeps the [[…]] tokens for the backend
+        const showThinking = setTimeout(() => { shown = true; setThinking({ word: pickThinking(), leaving: false }); }, THINKING_AFTER_MS);
+        let gate = null;   // resolves once the reply may be written (after the thinking word has gone)
+        const open = () => gate ??= (async () => {
+            await settled;
+            clearTimeout(showThinking);
+            if (shown) {
+                setThinking((t) => t && { ...t, leaving: true });
+                await wait(THINKING_OUT_MS);
+            }
+            setTyping(true);
+        })();
+
+        // only whole words are written while streaming (a half word would jump to the next line when it completes),
+        // and never a half-written [[page|link]]
+        const writable = (raw, complete) => {
+            if (complete) return raw;
+            let cut = raw.slice(0, raw.search(/\S*$/));
+            const openLink = cut.lastIndexOf('[[');
+            if (openLink > cut.lastIndexOf(']]')) cut = cut.slice(0, openLink);
+            const openMark = cut.lastIndexOf('{{');
+            if (openMark > cut.lastIndexOf('}}')) cut = cut.slice(0, openMark);
+            return cut;
+        };
+        // the thinking word leaves in the same update the reply arrives in, so the lamb never blinks between them
+        const put = (raw, extra) => { setThinking(null); setHistory((h) => {
+            const copy = [...h];
+            const prev = copy[at] || { role: 'assistant', fresh: true, afterThought: shown, version: 0 };
+            copy[at] = { ...prev, raw, ...parseReply(writable(raw, extra.complete)), ...extra };
+            return copy;
+        }); };
+
+        let streamed = '';
+        const { reply, sig } = await askAgent(next.map((m) => ({ role: m.role, content: m.raw ?? m.text, sig: m.sig })), {
+            onDelta: (piece) => {
+                streamed += piece;
+                const now = streamed;
+                open().then(() => put(now, { complete: false }));
+            },
+        });
         if (!mounted.current) {   // the visitor left before the answer came: keep it for when they come back
-            memory.history = [...memory.history, message];
+            memory.history = [...memory.history, { role: 'assistant', raw: reply, sig, ...parseReply(reply) }];
             return;
         }
-        if (shown) {   // the stage direction blurs out first, then the reply types in its place
-            setThought((t) => t && { ...t, leaving: true });
-            await new Promise((r) => setTimeout(r, THOUGHT_OUT_MS));
-            setThought(null);
+        await open();
+        // the final reply wins. if its words differ from what streamed (a guardrail, a leak), the streamed text blurs out
+        // and the final one is written from the start; if only a link was dropped, it simply settles
+        if (streamed && parseReply(reply).text !== parseReply(streamed).text) {
+            setHistory((h) => h.map((m, i) => (i === at ? { ...m, erasing: true } : m)));
+            await wait(THINKING_OUT_MS);
+            setHistory((h) => h.map((m, i) => (i === at ? { ...m, erasing: false, version: (m.version || 0) + 1 } : m)));
         }
-        setTyping(true);
-        setHistory((h) => [...h, { ...message, fresh: true, afterThought: shown }]);
+        put(reply, { complete: true, sig });
         setBusy(false);
     };
 
@@ -422,7 +522,10 @@ export default function Chat({ onClose }) {
                              memory.atBottom = atBottom.current;
                              memory.scrollTop = el.scrollTop;
                          }}>
-                        <div className="chat-flow" ref={flowRef} style={{ paddingTop: lead }}>
+                        <div className="chat-flow" ref={flowRef}>
+                            {/* the space above the greeting that centres it; it shrinks as the conversation grows, so scrolling up
+                                stops at the first line instead of an empty gap */}
+                            <div className="chat-lead" style={{ height: lead }} aria-hidden="true" />
                             {/* the rest of the greeting is laid out but invisible, so it types in place instead of growing from the middle */}
                             {/* no portrait at first; it fades in once the greeting has slid to the left */}
                             <Line k="greet" who="ai" avatar={started && (restored ? 'static' : { delay: SLIDE.duration })}><Typing text={GREETING} n={greeting.n} caret={!greeting.done} reserve animate={!restored} /></Line>
@@ -431,24 +534,29 @@ export default function Chat({ onClose }) {
                                 : (
                                     <Fragment key={i}>
                                         {i === last && m.fresh
-                                            ? <Reply k={`m${i}`} text={m.text} links={m.links} afterThought={m.afterThought} onDone={() => setTyping(false)} />
+                                            ? <Reply key={m.version || 0} k={`m${i}`} text={m.text} links={m.links} complete={m.complete} erasing={m.erasing}
+                                                     afterThought={m.afterThought || m.version > 0} onDone={() => setTyping(false)} />
                                             : <Line k={`m${i}`} who="ai" avatar="static"><Typing text={m.text} n={m.text.length} links={m.links} live animate={false} /></Line>}
                                     </Fragment>
                                 )))}
                             {/* same key as the reply to come, so the reply takes its place instead of appearing as a new line */}
-                            {thought && <Thought k={`m${history.length}`} text={thought.text} leaving={thought.leaving} />}
+                            {thinking && <Thinking k={`m${history.length}`} word={thinking.word} leaving={thinking.leaving} />}
+                            <div className="chat-tail" aria-hidden="true" />
                         </div>
                     </div>
                     <Veil edge="top" />
                     <Veil edge="bottom" />
                 </div>
                 {/* what the visitor types: a full-width field at the bottom of the box */}
-                <Field text={busy ? '' : draft} caret={ready} idle={!ready} resetKey={history.length} />
+                <Field text={draft} caret={ready || draft.length > 0} idle={!ready} resetKey={history.length} />
+                {/* the real input, invisible, laid over the field: on phones a tap anywhere there opens the keyboard.
+                    never disabled (that would close the keyboard after every message). typing is always possible;
+                    only sending waits until the narrator has finished */}
+                <input ref={inputRef} className="chat-input" value={draft} maxLength={500} autoComplete="off" autoCapitalize="off"
+                       autoCorrect="off" spellCheck={false} enterKeyHint="send" aria-label="your message"
+                       onChange={(e) => setDraft(e.target.value)}
+                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } }} />
             </div>
-            <input ref={inputRef} className="chat-input" value={draft} maxLength={500} autoComplete="off" autoCapitalize="off"
-                   spellCheck={false} aria-label="your message" disabled={!ready}
-                   onChange={(e) => setDraft(e.target.value)}
-                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } }} />
             <button className="chat-esc" onClick={close}>esc</button>
             {/* the one line of fine print */}
             <p className="chat-note">the narrator is an ai</p>

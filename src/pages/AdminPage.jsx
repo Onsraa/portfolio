@@ -106,9 +106,31 @@ function Watching({ onLogout }) {
                     </ol>
                 </section>
             ))}
+            <Inbox />
             <Logs />
             <button className="a-quiet a-logout" onClick={onLogout}>log out</button>
         </div>
+    );
+}
+
+// messages left through the chat, newest first; "answer" opens your mail app
+function Inbox() {
+    const [messages, setMessages] = useState(null);
+    useEffect(() => { api('/api/admin/inbox').then((d) => setMessages(d.messages)).catch(() => setMessages([])); }, []);
+    const when = (t) => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
+    return (
+        <section className="h-in">
+            <h2>messages</h2>
+            {messages?.length === 0 && <p className="a-meta">none yet</p>}
+            <ol className="a-list">
+                {messages?.map((m) => (
+                    <li key={m.t} className="a-msg">
+                        <p className="a-meta">{when(m.t)} · {m.email} · <a href={`mailto:${m.email}?subject=${encodeURIComponent('re: your message')}`}>answer</a></p>
+                        <p className="a-msg-body">{m.message}</p>
+                    </li>
+                ))}
+            </ol>
+        </section>
     );
 }
 

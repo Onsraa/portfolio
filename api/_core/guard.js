@@ -4,13 +4,13 @@ import { PAGES } from './pages.js';
 export const CANNED = {
     gibberish: 'that one got lost on the way. try words.',
     repeated: 'you said that already. he heard it the first time.',
-    long: 'that is a lot of words for a blank page. shorter, maybe.',
+    long: 'that is a lot of words. shorter, maybe.',
     flagged: 'not here. ask about him instead.',
     // the one canned line that drops the narrator's distance. 3114 is france's suicide prevention line, free, day and night
-    care: "you matter more than anything on this page. please talk to someone now: in france, call 3114, free, day and night. elsewhere, your local emergency number.",
-    tooMany: 'that is plenty for one visit. for the rest, teddytruong@protonmail.com.',
+    care: "you matter more than anything here. please talk to someone now: in france, call 3114, free, day and night. elsewhere, your local emergency number.",
+    tooMany: 'that is plenty for one visit. leave him a message if it matters.',
     slow: 'slow down a little.',
-    leak: 'that stays between me and the page.',
+    leak: 'that stays between me and him.',
     down: 'no signal. try again later.',
     closed: 'the narrator is resting for today. come back tomorrow.',
 };
@@ -35,12 +35,12 @@ export function clean(reply, { firstReply, system }) {
     let links = 0;
     let out = String(reply || '').replace(/\[\[(\w+)(?:\|([^\]]+))?\]\]/g, (all, key, words) => {
         const text = words ?? key;
-        if (!PAGES[key] || firstReply || links >= 1) return text;
+        if (!PAGES[key] || links >= 1) return text;
         links++;
         return all;
     });
-    // the voice has no em dashes; if one slips through, it becomes a comma
-    out = out.replace(/\s*[—–]\s*/g, ', ').trim().slice(0, 700);
+    // the voice has no em dashes and no semicolons; if one slips through, it becomes a comma / a full stop
+    out = out.replace(/\s*[—–]\s*/g, ', ').replace(/\s*;\s*/g, '. ').trim().slice(0, 700);
     // a 60-character run copied from the instructions means they're leaking
     const flat = (t) => t.toLowerCase().replace(/\s+/g, ' ');
     const sys = flat(system), o = flat(out);

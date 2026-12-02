@@ -24,6 +24,31 @@ export async function complete(system, messages, { model = MODEL, maxTokens = 20
     return String(data.choices?.[0]?.message?.content || '').trim();
 }
 
+// the same call, streamed: onDelta(text) gets each piece as the model writes it. returns the whole reply.
+// `signal` lets the caller stop it (e.g. moderation flagged the message)
+export async function stream(system, messages, { onDelta, signal, model = MODEL, maxTokens = 2000 } = {}) {
+    const r = await fetch(`${BASE}/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+        body: JSON.stringify({ model, max_completion_tokens: maxTokens, stream: true, messages: [{ role: 'system', content: system }, ...messages] }),
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+    });
+    if (!r.ok) throw new Error(`openai stream ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    const decoder = new TextDecoder();
+    let buffer = '', full = '';
+    for await (const chunk of r.body) {
+        buffer += decoder.decode(chunk, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+            if (!line.startsWith('data: ') || line === 'data: [DONE]') continue;
+            const piece = JSON.parse(line.slice(6)).choices?.[0]?.delta?.content;
+            if (piece) { full += piece; onDelta?.(piece); }
+        }
+    }
+    return full.trim();
+}
+
 // openai's free moderation check on the visitor's message. plain rudeness ("harassment") is let through:
 // the narrator answers that itself ("lock in and go to work."). only the serious categories are blocked
 // self-harm is not blocked like abuse: it returns 'care', and the visitor gets a humane answer with a helpline.

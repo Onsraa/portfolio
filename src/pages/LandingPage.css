@@ -21,11 +21,8 @@
 
 .landing-page .l-line { padding: 0; grid-column: 1 / -1; grid-row: 2; align-self: center; justify-self: center; display: flex; flex-direction: column; gap: 6px; text-align: left; white-space: pre; font-size: 14px; }
 .landing-page .l-line span:last-child { padding-left: 8ch; }
-/* on desktop and tablet the line sits at the exact centre of the screen, where the chat's greeting appears */
-@media (min-width: 641px) {
-  .landing-page .l-line { position: absolute; grid-area: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); }
-}
-.landing-page .l-email { grid-column: 1 / -1; grid-row: 3; justify-self: center; align-self: end; text-align: center; }
+/* the line sits at the exact centre of the screen, where the chat's greeting appears (phones included) */
+.landing-page .l-line { position: absolute; grid-area: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); }
 
 .l-foot { grid-column: 2; grid-row: 3; align-self: end; justify-self: end; margin: 0 -40px -40px 0; }
 .l-fig { position: relative; z-index: 1; margin: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
@@ -59,25 +56,23 @@
 @keyframes lineIn { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: blur(0); } }
 @keyframes lineOut { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(10px); } }
 
-@media (min-width: 641px) and (max-width: 900px) {
-  .landing-page .l-email { grid-row: 1; align-self: start; }
-}
 @media (max-width: 640px) {
   .l-panel { font-size: 13px; }
-  .landing-page { display: flex; flex-direction: column; gap: 128px; padding: 48px 24px 0; }
+  /* the phone gets the desktop's composition, fitted to the screen, no scroll:
+     lamb at the top, gametag and entity on one row, the line in the exact middle, job above the figure at the bottom */
+  .landing-page { height: 100dvh; min-height: 0; overflow: hidden; padding: 24px 24px 0; row-gap: 24px; column-gap: 16px;
+    grid-template-rows: auto auto 1fr auto auto; }
   .landing-page h2 { font-size: 16px; }
   .landing-page p { font-size: 12px; }
   .landing-page .l-line { padding: 0; font-size: 13px; }
-  .landing-page .l-email { align-self: center; order: -1; }
-  /* on the phone the email sits at the top centre, so the lamb goes just above it */
-  .l-logo { position: static; transform: none; order: -2; align-self: center; height: 32px; margin-bottom: -96px; }
-  .l-bl { align-self: stretch; gap: 128px; }
-  .l-tr { text-align: right; }
-  .l-foot { position: sticky; bottom: 0; z-index: 2; align-self: stretch; margin: 110px -24px 0; }
-  .l-veil { display: block; }
-  .l-fig { gap: 0; }
-  .l-fig figcaption { padding: 12px 24px 8px; }
-  .l-fig img { width: 100%; }
+  .l-logo { position: static; transform: none; grid-column: 1 / -1; grid-row: 1; justify-self: center; height: 32px; }
+  .l-tl { grid-row: 2; }
+  .l-tr { grid-row: 2; text-align: right; }
+  .l-bl { grid-row: 4; align-self: end; }
+  .l-foot { grid-column: 1 / -1; grid-row: 5; margin: 0 -24px; justify-self: stretch; align-self: end; }
+  .l-fig { gap: 0; align-items: stretch; }
+  .l-fig figcaption { padding: 0 24px 8px; }
+  .l-fig img { width: 100%; max-height: 26dvh; object-fit: cover; object-position: top; }
 }
 @media (prefers-reduced-motion: reduce) {
   .l-panel .ln { animation-duration: .01s; }
@@ -90,14 +85,18 @@
 /* the chat: the page goes blank; the conversation lives in an invisible box centred on the screen */
 .l-chat-open { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; letter-spacing: inherit; white-space: pre; display: flex; flex-direction: column; gap: 6px; }
 .l-chat-open span:last-child { padding-left: 8ch; }
-.chat { position: fixed; inset: 0; z-index: 30; background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 40px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px; line-height: 1.6; letter-spacing: .01em; animation: chatIn .4s ease-out both; }
+.chat { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); z-index: 30; background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 40px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px; line-height: 1.6; letter-spacing: .01em; animation: chatIn .4s ease-out both; }
 /* about a third of the screen each way; never too small to read on a phone */
 .chat-box { position: relative; display: flex; flex-direction: column; width: max(33vw, min(88vw, 340px)); height: max(33vh, min(60vh, 340px)); }
 .chat-convo { position: relative; flex: 1; min-height: 0; }
 .chat-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .chat-scroll::-webkit-scrollbar { display: none; }
 /* lines flow down from the greeting (which starts in the middle of the box, see `lead` in Chat.jsx) */
-.chat-flow { box-sizing: border-box; padding: 0 16px 40px; display: flex; flex-direction: column; gap: 32px; }
+.chat-flow { box-sizing: border-box; height: 100%; padding: 0 16px; display: flex; flex-direction: column; gap: 32px; }
+/* lines never shrink; only the space above the greeting does, then the flow overflows and scrolls */
+.chat-flow > * { flex-shrink: 0; }
+.chat-flow > .chat-lead { flex-shrink: 1; min-height: 0; }
+.chat-tail { height: 8px; }   /* with the gap above it: 40px under the last line, clear of the bottom blur */
 .chat-user + .chat-ai, .chat-ai + .chat-user { margin-top: 16px; }   /* extra room for the portraits */
 .chat-line { margin: 0; text-align: left; }
 .chat-user { text-align: right; }
@@ -123,10 +122,12 @@
 .chat.restored:not(.closing) { animation: none; }
 @keyframes chatOut { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(10px); } }
 .chat-ghost { visibility: hidden; }
-/* the stage direction while the narrator thinks: grey, and it blurs out when the reply arrives */
-.chat-thought { color: var(--caption); }
-.chat-thought.out { animation: thoughtOut .3s ease-in forwards; }
-@keyframes thoughtOut { to { opacity: 0; filter: blur(6px); } }
+/* the thinking word: grey, a slow wave of focus running through its letters; it blurs out when the reply arrives */
+.chat-thinking { color: var(--caption); letter-spacing: .04em; }
+.chat-wave { display: inline-block; animation: wave 1.8s ease-in-out infinite both; }
+@keyframes wave { 0%, 100% { opacity: .35; filter: blur(1.2px); } 50% { opacity: 1; filter: blur(0); } }
+.chat-thinking.out, .chat-erasing { display: inline-block; animation: thinkingOut .3s ease-in forwards; }
+@keyframes thinkingOut { to { opacity: 0; filter: blur(6px); } }
 /* the ai's portrait (a halftone lamb, transparent png): above the first line, out of the flow */
 .chat-avatar { position: absolute; left: 0; bottom: 100%; height: 30px; width: auto; margin-bottom: 8px; pointer-events: none; user-select: none; }
 .chat-user .chat-avatar { left: auto; right: 0; }
@@ -142,10 +143,11 @@
 /* zero width: the caret never pushes text around */
 /* the "|" glyph sits in the middle of its monospace cell, so it is pulled left to touch the last letter */
 .chat-caret { display: inline-block; width: 0; overflow: visible; transform: translateX(-0.3ch); animation: caretBlink 1s steps(1) infinite; }
-.chat-input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; }
+/* over the typing field, invisible; 16px text so phones don't zoom in on focus */
+.chat-input { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; width: 100%; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; background: none; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; caret-color: transparent; cursor: text; z-index: 2; }
 .chat-note { position: absolute; left: 0; right: 0; bottom: 40px; margin: 0; text-align: center; font-size: 11px; color: var(--caption); pointer-events: none; }
 .chat-esc { position: absolute; top: 40px; right: 40px; font: inherit; font-size: 12px; color: var(--caption); background: none; border: 0; cursor: pointer; }
 @keyframes chatIn { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: blur(0); } }
 @keyframes caretBlink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
-@media (max-width: 640px) { .chat { padding: 24px; font-size: 13px; } .chat-esc { top: 24px; right: 24px; } .chat-note { bottom: 24px; padding: 0 24px; font-size: 10px; } }
-@media (prefers-reduced-motion: reduce) { .chat { animation-duration: .01s; } .chat-caret, .chat-letter.in, .chat-avatar.in { animation: none; } .chat-letter.out { display: none; } }
+@media (max-width: 640px) { .chat-input { height: 96px; } .chat { padding: 24px; font-size: 13px; } .chat-box { width: 100%; height: max(180px, min(calc(var(--vvh, 100dvh) - 220px), 62dvh)); } .chat-esc { top: 24px; right: 24px; } .chat-note { bottom: 24px; padding: 0 24px; font-size: 10px; } }
+@media (prefers-reduced-motion: reduce) { .chat { animation-duration: .01s; } .chat-caret, .chat-letter.in, .chat-avatar.in, .chat-wave { animation: none; } .chat-letter.out { display: none; } }
