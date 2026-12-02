@@ -544,12 +544,13 @@ export default function Chat({ onClose }) {
                     <Veil edge="bottom" />
                 </div>
                 {/* what the visitor types: a full-width field at the bottom of the box */}
-                <Field text={busy ? '' : draft} caret={ready} idle={!ready} resetKey={history.length} />
+                <Field text={draft} caret={ready || draft.length > 0} idle={!ready} resetKey={history.length} />
                 {/* the real input, invisible, laid over the field: on phones a tap anywhere there opens the keyboard.
-                    never disabled (that would close the keyboard after every message): typing just waits for the reply */}
+                    never disabled (that would close the keyboard after every message). typing is always possible;
+                    only sending waits until the narrator has finished */}
                 <input ref={inputRef} className="chat-input" value={draft} maxLength={500} autoComplete="off" autoCapitalize="off"
                        autoCorrect="off" spellCheck={false} enterKeyHint="send" aria-label="your message"
-                       onChange={(e) => { if (ready) setDraft(e.target.value); }}
+                       onChange={(e) => setDraft(e.target.value)}
                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } }} />
             </div>
             <button className="chat-esc" onClick={close}>esc</button>
