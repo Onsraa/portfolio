@@ -13,13 +13,15 @@ export const stripMarks = (text) => String(text || '').replace(/\{\{[^}]*\}\}/g,
 
 const LINES = {
     askMessage: "go on. i'll carry it to him.",
-    askEmail: 'and where should his answer find you?',
+    askEmail: 'what email should he reply to?',
     badEmail: "that one won't find you. once more.",
     sent: "it's on its way. he reads everything.",
-    changed: (m) => `changed. it now reads: “${m}”. where should his answer find you?`,
-    draft: (m) => `you wrote: “${m}”. where should his answer find you?`,
+    changed: (m) => `changed. it now reads: “${m}”. what email should he reply to?`,
+    draft: (m) => `you wrote: “${m}”. what email should he reply to?`,
     alreadySent: 'it has already left. i can carry a new one, if you want.',
     yours: (m) => `you wrote: “${m}”. it has already left.`,
+    recap: (m, e, fixed) => `to teddy: “${m}”. his answer goes to ${e}${fixed ? ', as i read it' : ''}. shall it leave?`,
+    confirmHelp: 'say yes and it leaves. or tell me what to change.',
     cancelled: 'the words stay with you.',
     tooMany: 'patience. he reads slower than you write.',
     failed: 'the message got lost on the way. try again later.',
@@ -29,7 +31,44 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const enc = (m) => encodeURIComponent(m.slice(0, 1500));
 const askEmailFor = (message) => `${LINES.askEmail} {{mail:email:${enc(message)}}}`;
+// before anything leaves: the message and the reply address, and a yes to wait for
+const recapFor = (message, email, fixed = false) => `${LINES.recap(message, email, fixed)} {{mail:confirm:${enc(message)}:${enc(email)}}}`;
+const YES = /^\s*(yes|yeah|yep|yup|sure|ok(ay)?|send( it)?|go( ahead)?|do it|confirm(ed)?|approved?|oui|vas-?y|envoie|d'accord|👍)\b/i;
 const findEmail = (text) => (String(text).match(/[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[a-z]{2,}/i) || [])[0];
+// an address typed with slips: spaces, "at"/"dot" in words, capitals, a misspelt common domain.
+// only used where an address is expected (never on a whole message). returns { email, fixed } or null
+const DOMAIN_FIXES = {
+    'gmial.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gnail.com': 'gmail.com',
+    'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com', 'gmail.fr': 'gmail.com',
+    'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmai.fr': 'hotmail.fr',
+    'yahooo.com': 'yahoo.com', 'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com',
+    'outlok.com': 'outlook.com', 'outloo.com': 'outlook.com', 'outlook.con': 'outlook.com',
+    'iclod.com': 'icloud.com', 'icoud.com': 'icloud.com', 'icloud.con': 'icloud.com',
+    'protonmial.com': 'protonmail.com', 'protonmail.con': 'protonmail.com', 'proton.me.com': 'proton.me',
+};
+function readEmail(text) {
+    const raw = String(text || '').trim();
+    if (raw.length > 120) return null;
+    const compact = raw.toLowerCase()
+        .replace(/^mailto:/, '')
+        .replace(/\s*[([]?\s*\b(at|arobase)\b\s*[)\]]?\s*/g, '@')
+        .replace(/\s*[([]?\s*\b(dot|point)\b\s*[)\]]?\s*/g, '.')
+        .replace(/\s+/g, '')
+        .replace(/[.,;:!?)\]>]+$/, '');
+    const found = findEmail(compact) || findEmail(raw.toLowerCase());
+    if (!found) return null;
+    const [user, domain] = found.split('@');
+    const tldFixed = domain.replace(/\.(con|cmo|ocm|comm|om|vom)$/, '.com');
+    const domainFixed = DOMAIN_FIXES[domain] || DOMAIN_FIXES[tldFixed] || tldFixed;
+    const email = `${user}@${domainFixed}`;
+    return EMAIL.test(email) ? { email, fixed: email !== found || found !== raw.trim().toLowerCase() } : null;
+}
+
+// the message without the address and the words around it ("…, my email is x@y.com" → "…")
+const withoutEmail = (text, email) => String(text).replace(email, ' ')
+    .replace(/[\s,;.-]*\b(and )?(my |his |the )?(e-?mail|mail|address|contact)( address)?( is| :|:)?\s*[:,-]?\s*(?=$|[.!?]\s*$)/i, '')
+    .replace(/^\s*(my )?(e-?mail|address)( is)?\s*[:,-]?\s*/i, '')
+    .replace(/\s{2,}/g, ' ').replace(/^[\s,;:.-]+/, '').replace(/[\s,;-]+$/, '').trim();
 
 // the model asks to start the flow with {{mail}}, or {{mail|the message}} when the visitor already wrote it.
 // `before`: what the model said first (e.g. "i can't book anything."), kept in front
@@ -39,7 +78,7 @@ export async function startFlow({ before = '', message = '', visitorText = '', v
     const msg = message.trim();
     if (!msg) return `${lead}${LINES.askMessage} {{mail:message}}`;
     const email = findEmail(visitorText);
-    if (email && EMAIL.test(email)) return `${lead}${await sendNow({ email, message: msg.replace(email, '').trim() || msg, visitor, conversation, deliver })}`;
+    if (email && EMAIL.test(email)) return `${lead}${recapFor(withoutEmail(msg, email) || msg, email)}`;
     return `${lead}${askEmailFor(msg)}`;
 }
 
@@ -71,12 +110,13 @@ otherwise return {"action":"other"}.` }], { maxTokens: 1500 });
 }
 
 // the step the conversation is in, read from the narrator's last line:
-// null, { step: 'message' }, { step: 'email', message } or { step: 'sent', message }
+// null, { step: 'message' }, { step: 'email', message }, { step: 'confirm', message, email } or { step: 'sent', message }
 export function mailState(messages) {
     const lastNarrator = [...messages].reverse().find((m) => m.role === 'assistant');
     const m = lastNarrator && String(lastNarrator.content).match(MARK);
     if (!m || !m[1]) return null;
-    return { step: m[1], message: m[2] ? decodeURIComponent(m[2]) : '' };
+    const [message = '', email = ''] = (m[2] || '').split(':').map(decodeURIComponent);   // encoded parts never contain ':'
+    return { step: m[1], message, email };
 }
 
 // the narrator's answer during the flow (no model involved). `visitor` is the hashed ip, for the rate limit
@@ -94,20 +134,33 @@ export async function mailTurn(state, text, { visitor, conversation, deliver = t
         if (!said) return `${LINES.askMessage} {{mail:message}}`;
         // the email may come with the message ("hi teddy… my email is x@y.com"): then it leaves right away
         const email = findEmail(said);
-        const rest = email ? said.replace(email, '').replace(/\b(my )?(e-?mail|address)( is)?\s*[:,-]?\s*$/i, '').trim() : said;
-        if (email && rest.length >= 8) return sendNow({ email, message: rest, visitor, conversation, deliver });
+        const rest = email ? withoutEmail(said, email) : said;
+        if (email && rest.length >= 8) return recapFor(rest, email);
         return askEmailFor(said);
     }
     if (state.step === 'email') {
+        const typed = readEmail(said);
+        if (typed) return recapFor(state.message, typed.email, typed.fixed);
         const email = findEmail(said);
-        if (email && said.replace(/^mailto:/i, '').replace(/[<>.,]+$/, '').trim() === email) {
-            return sendNow({ email, message: state.message, visitor, conversation, deliver });
-        }
         const intent = await readIntent(state.message, said);
         if (intent.action === 'edit' && intent.message) return `${LINES.changed(intent.message.slice(0, 1500))} {{mail:email:${enc(intent.message)}}}`;
         if (intent.action === 'show') return `${LINES.draft(state.message)} {{mail:email:${enc(state.message)}}}`;
-        if (email) return sendNow({ email, message: state.message, visitor, conversation, deliver });
+        if (email) return recapFor(state.message, email);
         return `${LINES.badEmail} {{mail:email:${enc(state.message)}}}`;
+    }
+    if (state.step === 'confirm') {
+        // a yes sends it. a new address or a change updates the recap, which asks again
+        if (YES.test(said)) return sendNow({ email: state.email, message: state.message, visitor, conversation, deliver });
+        const typed = readEmail(said) || (findEmail(said) && { email: findEmail(said), fixed: false });
+        if (typed) return recapFor(state.message, typed.email, typed.fixed);
+        // "the email is wrong" without a new one: ask for it again, the message stays
+        if (/\b(e-?mail|address)\b.*\b(wrong|typo|mistake|incorrect|change|fix)\b|\b(wrong|typo|mistake|incorrect|change|fix)\b.*\b(e-?mail|address)\b/i.test(said)) {
+            return askEmailFor(state.message);
+        }
+        const intent = await readIntent(state.message, said);
+        if (intent.action === 'edit' && intent.message) return recapFor(intent.message.slice(0, 1500), state.email);
+        if (intent.action === 'show') return recapFor(state.message, state.email);
+        return `${LINES.confirmHelp} {{mail:confirm:${enc(state.message)}:${enc(state.email)}}}`;
     }
     return LINES.cancelled;
 }
@@ -130,7 +183,8 @@ async function send({ email, message, conversation }) {
                 to: process.env.MAIL_TO,
                 reply_to: entry.email,
                 subject: `a message through the narrator, from ${entry.email}`,
-                text: `${message}\n\n— ${entry.email}`,
+                text: `${message}\n\nfrom ${entry.email}. reply to answer them.`,
+                html: emailHtml(message, entry.email),
             }),
             signal: AbortSignal.timeout(8000),
         });
@@ -138,6 +192,21 @@ async function send({ email, message, conversation }) {
         mailed = true;
     }
     if (!stored && !mailed) throw new Error('nowhere to deliver: no redis and no resend');
+}
+
+const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const SITE = process.env.SITE_URL || 'https://teddytruong.dev';
+
+// what lands in teddy's inbox. png (not webp) and inline styles: what every mail client can show
+export function emailHtml(message, email) {
+    return `<!doctype html><html><body style="margin:0;padding:0;background:#f3f2ee;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f2ee;"><tr><td align="center" style="padding:40px 20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;color:#141413;">
+<tr><td style="padding-bottom:28px;"><img src="${SITE}/apple-touch-icon.png" width="44" height="44" alt="the narrator" style="display:block;border:0;"></td></tr>
+<tr><td style="font-size:12px;color:#5f5e5a;padding-bottom:18px;">a message, carried by the narrator.</td></tr>
+<tr><td style="font-size:15px;line-height:1.6;white-space:pre-wrap;padding-bottom:28px;">${escapeHtml(message)}</td></tr>
+<tr><td style="font-size:12px;color:#5f5e5a;">from ${escapeHtml(email)}. reply to answer them.</td></tr>
+</table></td></tr></table></body></html>`;
 }
 
 export async function readInbox(limit = 200) {

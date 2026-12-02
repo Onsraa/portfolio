@@ -164,7 +164,7 @@ function Typing({ text, n, caret, reserve, links = [], live = false, animate = t
 // it stands where the reply will be, with the lamb, and blurs out when the first words arrive
 const THINKING = ['deliberating', 'contemplating', 'ruminating', 'pondering', 'brooding', 'musing', 'meditating',
     'considering', 'weighing', 'divining', 'conjuring', 'scheming', 'dwelling', 'reflecting'];
-const THINKING_AFTER_MS = 400;   // quick answers never show one
+const THINKING_AFTER_MS = 650;   // quick answers never show one; and on the first send, the greeting has finished sliding
 const THINKING_OUT_MS = 300;
 let lastThinking = '';
 function pickThinking() {
@@ -372,7 +372,8 @@ export default function Chat({ onClose }) {
         const measure = () => {
             const greet = flowRef.current?.querySelector('.chat-line');
             if (boxRef.current && greet) {
-                const value = Math.max(0, boxRef.current.clientHeight / 2 - greet.offsetHeight / 2);
+                const gap = parseFloat(getComputedStyle(flowRef.current).rowGap) || 0;   // between the space and the greeting
+                const value = Math.max(0, boxRef.current.clientHeight / 2 - greet.offsetHeight / 2 - gap);
                 memory.lead = value;
                 setLead(value);
             }
@@ -517,7 +518,10 @@ export default function Chat({ onClose }) {
                              memory.atBottom = atBottom.current;
                              memory.scrollTop = el.scrollTop;
                          }}>
-                        <div className="chat-flow" ref={flowRef} style={{ paddingTop: lead }}>
+                        <div className="chat-flow" ref={flowRef}>
+                            {/* the space above the greeting that centres it; it shrinks as the conversation grows, so scrolling up
+                                stops at the first line instead of an empty gap */}
+                            <div className="chat-lead" style={{ height: lead }} aria-hidden="true" />
                             {/* the rest of the greeting is laid out but invisible, so it types in place instead of growing from the middle */}
                             {/* no portrait at first; it fades in once the greeting has slid to the left */}
                             <Line k="greet" who="ai" avatar={started && (restored ? 'static' : { delay: SLIDE.duration })}><Typing text={GREETING} n={greeting.n} caret={!greeting.done} reserve animate={!restored} /></Line>
@@ -533,6 +537,7 @@ export default function Chat({ onClose }) {
                                 )))}
                             {/* same key as the reply to come, so the reply takes its place instead of appearing as a new line */}
                             {thinking && <Thinking k={`m${history.length}`} word={thinking.word} leaving={thinking.leaving} />}
+                            <div className="chat-tail" aria-hidden="true" />
                         </div>
                     </div>
                     <Veil edge="top" />
@@ -540,11 +545,13 @@ export default function Chat({ onClose }) {
                 </div>
                 {/* what the visitor types: a full-width field at the bottom of the box */}
                 <Field text={busy ? '' : draft} caret={ready} idle={!ready} resetKey={history.length} />
+                {/* the real input, invisible, laid over the field: on phones a tap anywhere there opens the keyboard.
+                    never disabled (that would close the keyboard after every message): typing just waits for the reply */}
+                <input ref={inputRef} className="chat-input" value={draft} maxLength={500} autoComplete="off" autoCapitalize="off"
+                       autoCorrect="off" spellCheck={false} enterKeyHint="send" aria-label="your message"
+                       onChange={(e) => { if (ready) setDraft(e.target.value); }}
+                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } }} />
             </div>
-            <input ref={inputRef} className="chat-input" value={draft} maxLength={500} autoComplete="off" autoCapitalize="off"
-                   spellCheck={false} aria-label="your message" disabled={!ready}
-                   onChange={(e) => setDraft(e.target.value)}
-                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } }} />
             <button className="chat-esc" onClick={close}>esc</button>
             {/* the one line of fine print */}
             <p className="chat-note">the narrator is an ai</p>

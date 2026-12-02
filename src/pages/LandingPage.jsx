@@ -41,12 +41,15 @@ export default function LandingPage() {
         clearTimeout(sleepTimer.current);
         sleepTimer.current = setTimeout(() => setAsleep(true), SLEEP_MS);
     }, []);
-    const wake = () => { setAsleep(false); arm(); };
 
     useEffect(() => {
         arm();
+        // any sign of life wakes the page and restarts the clock: mouse, touch, scroll, typing, clicks
+        const events = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
+        const onActivity = () => { setAsleep(false); arm(); };
+        events.forEach((e) => window.addEventListener(e, onActivity, { passive: true, capture: true }));
         const pending = timers.current;
-        return () => { clearTimeout(sleepTimer.current); pending.forEach(clearTimeout); };
+        return () => { events.forEach((e) => window.removeEventListener(e, onActivity, { capture: true })); clearTimeout(sleepTimer.current); pending.forEach(clearTimeout); };
     }, [arm]);
 
     const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
@@ -93,7 +96,7 @@ export default function LandingPage() {
 
     return (
         <div className={`landing${hold || chat ? ' held' : ''}${asleep ? ' asleep' : ''}${away ? ' away' : ''}`}
-             onMouseMove={wake} onTouchStart={wake} onWheel={wake}
+            
              onClick={(e) => { if (view && !e.target.closest('.l-btn')) toggle(view)(e); }}>   {/* a click anywhere closes an open word */}
             <h1 className="l-sr">Teddy Truong</h1>
             <p className="l-sr">{config.description}</p>
