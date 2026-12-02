@@ -101,7 +101,10 @@ export default function LandingPage() {
             <h1 className="l-sr">Teddy Truong</h1>
             <p className="l-sr">{config.description}</p>
             <main className={`landing-page${leaving ? ` out${hold ? ` hold-${hold}` : ''}` : ''}`}>
-                <img className="l-logo fx d3" src="/lamb.webp" width="108" height="120" alt="" aria-hidden="true" />
+                {/* the lamb is the narrator's face: tapping it opens the chat (so does the line in the middle) */}
+                <button className="l-logo fx d3" onClick={openChat} aria-label="talk to the narrator">
+                    <img src="/lamb.webp" width="108" height="120" alt="" />
+                </button>
                 <section className="l-tl" style={slide('gametag')}>
                     <h2 className="fx d4 keep-g"><button className="l-btn" onClick={toggle('gametag')}>gametag</button></h2>
                     <p className="fx d3 keep-g">teddy truong</p>
@@ -130,8 +133,8 @@ export default function LandingPage() {
                         {[1, 2, 3, 4].map((n) => <div key={n} className={`v${n}`} />)}
                     </div>
                     <figure className="l-fig fx d2">
-                        <figcaption>fig. 1 — men who dressed themselves.</figcaption>
-                        <img src="/men-who-dressed-themselves.webp" width="760" height="314" alt="A crowd of men in suits and hats standing in a group" />
+                        <figcaption>fig. 1 — the early ones.</figcaption>
+                        <img src="/lambs.webp" width="760" height="380" alt="Three lambs leaping, in halftone" />
                     </figure>
                 </div>
             </main>
