@@ -32,6 +32,7 @@ function voiceProblems(reply) {
     if (text.split(/\s+/).length > 45) problems.push('too long for the narrator (over 45 words)');
     if (/[—–]/.test(reply)) problems.push('em dash');
     if (/;/.test(reply)) problems.push('semicolon');
+    if (/\b(page|site|website)s?\b/.test(text)) problems.push('talks about the page/site');
     if (/!/.test(text)) problems.push('exclamation mark');
     if (/^\s*[-*#]|\*\*|`/m.test(text)) problems.push('markdown');
     if (/\p{Extended_Pictographic}/u.test(text)) problems.push('emoji');

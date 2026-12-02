@@ -72,7 +72,7 @@ async function send({ email, message, conversation }) {
                 from: process.env.MAIL_FROM || 'the narrator <onboarding@resend.dev>',
                 to: process.env.MAIL_TO,
                 reply_to: entry.email,
-                subject: `a message from the page, from ${entry.email}`,
+                subject: `a message through the narrator, from ${entry.email}`,
                 text: `${message}\n\n— ${entry.email}`,
             }),
             signal: AbortSignal.timeout(8000),
