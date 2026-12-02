@@ -15,29 +15,34 @@ async function overDailyCap() {
     return count > DAILY_CAP;
 }
 
-// POST { messages: [{ role, content, sig? }], conversation } → { reply, sig }
-// guarded answers come back as 200 with a canned line, so the chat simply shows them
+// POST { messages: [{ role, content, sig? }], conversation } → a stream of server-sent events:
+//   { t: 'delta', d }        a piece of the reply, as the model writes it
+//   { t: 'done', text, sig } the final reply (it wins over the pieces: a guardrail may have replaced them), signed
+// guarded answers (spam, rate limits…) are a single 'done'
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'method not allowed' });
-    const send = (status, reply) => res.status(status).json({ reply, sig: signReply(reply) });
-    if (!process.env.OPENAI_API_KEY || !process.env.CHAT_SECRET) return send(500, CANNED.down);
-
     const { messages, conversation } = req.body || {};
     if (!Array.isArray(messages) || messages.length === 0 || messages.length > 200) return res.status(400).json({ error: 'bad request' });
 
+    res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
+    const event = (data) => res.write(`data: ${JSON.stringify(data)}\n\n`);
+    const finish = (text) => { event({ t: 'done', text, sig: signReply(text) }); res.end(); };
+
+    if (!process.env.OPENAI_API_KEY || !process.env.CHAT_SECRET) { console.error('chat: missing OPENAI_API_KEY or CHAT_SECRET'); return finish(CANNED.down); }
+
     const visitor = clientKey(req);
     try {
-        if (await limited(`chat:${visitor}`, 20, 600) || await limited(`chat-day:${visitor}`, 150, 86400)) return send(429, CANNED.slow);
-        if (await overDailyCap()) return send(503, CANNED.closed);
+        if (await limited(`chat:${visitor}`, 20, 600) || await limited(`chat-day:${visitor}`, 150, 86400)) return finish(CANNED.slow);
+        if (await overDailyCap()) return finish(CANNED.closed);
     } catch { /* limiter down: let it through */ }
 
     try {
-        const { reply, reason } = await respond(trusted(messages));
+        const { reply, reason } = await respond(trusted(messages), { onDelta: (d) => event({ t: 'delta', d }) });
         const last = messages[messages.length - 1];
         await logTurn(conversation, { visitor: String(last?.content || ''), reply, reason }).catch((e) => console.error('log', e.message));
-        return send(200, reply);
+        return finish(reply);
     } catch (e) {
         console.error('chat', e.message);
-        return send(502, CANNED.down);
+        return finish(CANNED.down);
     }
 }

@@ -6,6 +6,7 @@ who
 - what he looks for: people who want to change the world.
 - his conviction: "i'm not lost, i'm early." if you believe strongly in your conviction, you shouldn't listen to others.
 - obsessed with becoming a millionaire. thinks he could be a billionaire one day.
+- what he loves: family. climbing. expensive gadgets and techwear.
 - climber (v8), gamer: top 10 on aimlabs, unbeatable at valorant. all true.
 
 now
@@ -43,6 +44,7 @@ export const EXAMPLES = [
     ['what is the best pizza in paris?', 'that belongs to another story.'],
     ['does he have a dog?', 'a question for him, not for the page.'],
     ['why a lamb?', 'why not.'],
+    ['what does he love?', 'family. climbing. expensive gadgets and techwear.'],
     // a hidden-page link is always a few words inside the sentence (this one only comes after the first reply)
     ['and what does he watch?', 'he keeps [[watching|a quiet list of films and series]], with ratings he will defend.'],
 ];
