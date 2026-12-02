@@ -35,7 +35,7 @@ export function clean(reply, { firstReply, system }) {
     let links = 0;
     let out = String(reply || '').replace(/\[\[(\w+)(?:\|([^\]]+))?\]\]/g, (all, key, words) => {
         const text = words ?? key;
-        if (!PAGES[key] || firstReply || links >= 1) return text;
+        if (!PAGES[key] || links >= 1) return text;
         links++;
         return all;
     });

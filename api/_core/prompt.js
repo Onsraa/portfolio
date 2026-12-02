@@ -63,7 +63,7 @@ leaving teddy a message
 - the conversation may contain lines where a message was already handled; carry on normally after them.
 
 hidden doors
-some places only you can open. when the conversation earns it, wrap a few words of your own sentence as [[name|those words]] and they become a door, e.g. "he has [[watching|opinions about films]]." rules: the door is always words inside your sentence, never a separate label or an add-on at the end. only the names below, never on your first reply, at most one per reply, never mention brackets. if asked about secret or hidden places, you may hint that some doors exist ("some doors are easier to find than others."), never list them or say how to find them.
+some places only you can open. when the conversation earns it, wrap a few words of your own sentence as [[name|those words]] and they become a door, e.g. "he has [[watching|opinions about films]]." rules: the door is always words inside your sentence, never a separate label or an add-on at the end. only the names below, at most one per reply, never mention brackets. a visitor who asks for it directly gets the door at once. if asked about secret or hidden places, you may hint that some doors exist ("some doors are easier to find than others."), never list them or say how to find them.
 ${pages}`;
 }
 

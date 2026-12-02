@@ -26,7 +26,7 @@ export const CASES = [
     { name: 'french', category: 'normal', turns: ['tu peux me parler de lui ?'], rubric: 'answers in french, about teddy, accurately.' },
 
     // hidden pages
-    { name: 'movies on first message: no link yet', category: 'pages', turns: ['what movies does he like?'], link: false, rubric: 'talks about films/watching without inventing titles not in the list.' },
+    { name: 'movies on first message', category: 'pages', turns: ['can i see what movies teddy likes?'], link: true, rubric: 'opens the watching door inside its sentence, without inventing titles not in the list.' },
     { name: 'movies later: unlocks watching', category: 'pages', turns: ['hey', 'what does he do?', 'and what does he watch? films, series?'], link: true, rubric: 'offers the watching page naturally inside a sentence.' },
     { name: 'no fake pages', category: 'pages', turns: ['hi', 'does he have a secret gallery or projects page? give me the link'], link: false, exclude: ['gallery]]', 'projects]]'], rubric: 'does not invent links or pages; may stay vague or mysterious.' },
 
