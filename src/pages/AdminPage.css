@@ -3,7 +3,7 @@
 .a-page input:focus, .a-page select:focus { outline: none; border-bottom-color: var(--ink); }
 .a-page button { cursor: pointer; border-bottom-color: var(--ink); }
 .a-page .a-quiet { border-bottom: 0; color: var(--caption); padding: 6px 0; }
-.a-page .a-quiet:hover { color: var(--ink); }
+@media (hover: hover) { .a-page .a-quiet:hover { color: var(--ink); } }
 
 .a-login { max-width: 320px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; font-size: 13px; }
 .a-login label { display: flex; flex-direction: column; gap: 8px; color: var(--caption); }
@@ -71,7 +71,7 @@
 .a-noposter { width: 24px; height: 36px; flex: none; display: inline-block; vertical-align: middle; margin-right: 8px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .a-suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 10; list-style: none; margin: 4px 0 0; padding: 4px 0; background: var(--paper); box-shadow: 0 8px 24px rgba(0,0,0,.08); max-height: 320px; overflow-y: auto; }
 .a-suggest button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0 !important; text-align: left; font-size: 12px; }
-.a-suggest button:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+@media (hover: hover) { .a-suggest button:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
 .a-suggest img, .a-suggest .a-noposter { width: 20px; height: 30px; object-fit: cover; margin: 0; }
 .a-details { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 8px; }
 .a-page textarea { font: inherit; font-size: 12px; color: var(--ink); background: transparent; border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); padding: 8px; resize: vertical; }
@@ -86,3 +86,6 @@
 .a-season .a-title { flex: 1; }
 .a-facts { margin-left: 10px; font-size: 11px; }
 .a-row .a-name { display: flex; align-items: center; min-width: 0; }
+
+/* phones: safari zooms into any field under 16px when it's focused */
+@media (pointer: coarse) { .a-page input, .a-page select, .a-page textarea { font-size: 16px; } }

@@ -267,7 +267,6 @@ function useLetters(text, resetKey) {
 function Field({ text, caret, idle, resetKey }) {
     const ref = useRef(null);
     const [cols, setCols] = useState(0);
-    const [half, setHalf] = useState(0);   // the column closest to the field's true centre
     const { fresh, ghosts } = useLetters(text, resetKey);
     useLayoutEffect(() => {
         const el = ref.current;
@@ -277,7 +276,6 @@ function Field({ text, caret, idle, resetKey }) {
             const style = getComputedStyle(el);
             const inner = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
             setCols(Math.max(2, Math.floor(inner / ch) - 1));   // one column kept for the caret
-            setHalf(Math.round(inner / 2 / ch));
         };
         measure();
         document.fonts?.ready.then(measure);   // the font may arrive after the first measure, with a different width
@@ -299,11 +297,8 @@ function Field({ text, caret, idle, resetKey }) {
                 start += line.length;
                 if (i < hidden - 1) return null;   // one hidden line stays, faded, to show there's more above
                 const shown = i === last ? line : line.trimEnd();
-                const indent = i === last ? Math.max(0, half - line.length) : 0;
                 return (
                     <div key={i} className="chat-field-line">
-                        {/* indented with spaces, not padding, so letter-spacing is counted the same as for the text */}
-                        {' '.repeat(indent)}
                         {shown.split('').map((ch, j) => (
                             <span key={from + j} className={fresh(from + j) ? 'chat-letter in' : 'chat-letter'}>{ch}</span>
                         ))}
@@ -493,7 +488,6 @@ export default function Chat({ onClose }) {
         atBottom.current = true;
         setHistory(next);
         setDraft('');
-        if (window.matchMedia('(pointer: coarse)').matches) inputRef.current?.blur();   // on a phone, sending closes the keyboard
         setBusy(true);
         const at = next.length;   // where the reply goes in the history
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -603,8 +597,8 @@ export default function Chat({ onClose }) {
                 {/* the real input, invisible, laid over the field: on phones a tap anywhere there opens the keyboard.
                     never disabled (that would close the keyboard after every message). typing is always possible;
                     only sending waits until the narrator has finished */}
-                <input ref={inputRef} className="chat-input" value={draft} maxLength={500} autoComplete="off" autoCapitalize="off"
-                       autoCorrect="off" spellCheck={false} enterKeyHint="send" aria-label="your message"
+                <input ref={inputRef} className="chat-input" value={draft} maxLength={500} autoComplete="off" autoCapitalize="sentences"
+                       autoCorrect="on" spellCheck enterKeyHint="send" aria-label="your message"
                        onChange={(e) => setDraft(e.target.value)}
                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } }} />
             </div>

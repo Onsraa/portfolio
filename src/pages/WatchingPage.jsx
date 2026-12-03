@@ -64,7 +64,7 @@ function Row({ item, delay }) {
     return (
         <li className={`w-item h-in${open ? ' open' : ''}`} style={delay}>
             <button className="w-row" onClick={() => more && setOpen(!open)} aria-expanded={more ? open : undefined} disabled={!more}>
-                {item.poster ? <img className="w-poster" src={item.poster} alt="" loading="lazy" /> : <span className="w-poster w-poster-none" />}
+                {item.poster ? <img className="w-poster" src={item.poster} alt="" width="32" height="48" loading="lazy" decoding="async" /> : <span className="w-poster w-poster-none" />}
                 <span className="w-text">
                     <span className="w-title">
                         {item.title}

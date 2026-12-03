@@ -73,3 +73,15 @@ button {
 input, textarea, select {
   font-family: inherit;
 }
+
+/* fade-ins end on "filter: none" with backwards fill: a blur(0) left on an element keeps it on its own gpu layer,
+   which on phones costs smoothness (one per typed letter) and draws artefacts (a pink edge on safari) */
+/* no grey box flashing on tap: the buttons here have their own quiet states */
+html { -webkit-tap-highlight-color: transparent; }
+/* taps: no double-tap zoom on buttons and links (it delays and misfires on fast taps) */
+button, a, [role="button"] { touch-action: manipulation; }
+/* small text buttons keep their look but get a finger-sized hit area on phones */
+@media (pointer: coarse) {
+  .w-opt, .h-back, .a-quiet:not(.a-logout) { position: relative; }   /* .chat-esc is already absolute */
+  .w-opt::after, .h-back::after, .chat-esc::after, .a-quiet::after { content: ''; position: absolute; inset: -12px -6px; }
+}

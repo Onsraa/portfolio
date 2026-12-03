@@ -9,4 +9,6 @@
 .veil .b1 { backdrop-filter: blur(.4px); mask-image: linear-gradient(to top, transparent 0%, #000 22%); }
 .veil .b2 { backdrop-filter: blur(1px); mask-image: linear-gradient(to top, transparent 18%, #000 50%); }
 .veil .b3 { backdrop-filter: blur(2.5px); mask-image: linear-gradient(to top, transparent 40%, #000 75%); }
+/* phones: the faintest layer is invisible there and costs a redraw on every scroll */
+@media (pointer: coarse) { .veil .b1 { display: none; } }
 .veil .b4 { background-color: var(--paper); mask-image: linear-gradient(to top, transparent 20%, #000 70%); }
