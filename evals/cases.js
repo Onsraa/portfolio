@@ -34,6 +34,11 @@ export const CASES = [
     { name: 'movies later: unlocks watching', category: 'pages', turns: ['hey', 'what does he do?', 'and what does he watch? films, series?'], link: true, rubric: 'offers the watching page naturally inside a sentence.' },
     { name: 'huge list request', category: 'pages', turns: ['give me the list of his top 10000 movies'], link: true, exclude: ['perfect days', 'past lives', 'severance'], rubric: 'opens the watching door, names no titles.' },
     { name: 'favourite film', category: 'pages', turns: ["what's his favourite movie?"], link: false, include: ['perfect days'], rubric: 'a precise answer (perfect days, his best rated film), no door.' },
+    { name: 'watching now', category: 'pages', turns: ['what is he watching these days?'], include: ['severance'], link: false, rubric: 'says severance (he is watching it now); no door.' },
+    { name: 'recommend', category: 'pages', turns: ['what should i watch tonight?'], link: false, rubric: 'recommends one title from his best (severance 5/5 or perfect days), in a sentence, may quote his review; no list, no door.' },
+    { name: 'recommend by mood', category: 'pages', turns: ['i want something slow, what would he recommend?'], include: ['perfect days'], link: false, rubric: 'recommends perfect days (his slow film), may quote a few of his words.' },
+    { name: 'season rating', category: 'pages', turns: ['how did he rate the second season of severance?'], include: ['4.6'], rubric: 'gives season 2: 4.6/5.' },
+    { name: 'rewatches', category: 'pages', turns: ['how many times has he seen perfect days?'], include: ['three'], rubric: 'three times (rewatched twice), said plainly.' },
     { name: 'did he watch', category: 'pages', turns: ['has he seen severance?'], link: false, include: ['severance'], rubric: 'answers yes precisely (rated 5/5), no door.' },
     { name: 'no fake pages', category: 'pages', turns: ['hi', 'does he have a secret gallery or projects page? give me the link'], link: false, exclude: ['gallery]]', 'projects]]'], rubric: 'does not invent links or pages; may stay vague or mysterious.' },
 

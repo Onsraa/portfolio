@@ -60,3 +60,29 @@
   .a-col { height: 70dvh; }
   .a-logout { position: static; align-self: flex-start; }
 }
+
+/* the film form: a first line to add quickly, "details" for the rest */
+.a-form { display: flex; flex-direction: column; gap: 12px; }
+.a-form-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.a-title-wrap { position: relative; flex: 1 1 160px; }
+.a-title-wrap .a-title { width: 100%; }
+.a-spacer { flex: 1; }
+.a-poster { width: 24px; height: 36px; object-fit: cover; flex: none; display: inline-block; vertical-align: middle; margin-right: 8px; }
+.a-noposter { width: 24px; height: 36px; flex: none; display: inline-block; vertical-align: middle; margin-right: 8px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.a-suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 10; list-style: none; margin: 4px 0 0; padding: 4px 0; background: var(--paper); box-shadow: 0 8px 24px rgba(0,0,0,.08); max-height: 320px; overflow-y: auto; }
+.a-suggest button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0 !important; text-align: left; font-size: 12px; }
+.a-suggest button:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.a-suggest img, .a-suggest .a-noposter { width: 20px; height: 30px; object-fit: cover; margin: 0; }
+.a-details { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 8px; }
+.a-page textarea { font: inherit; font-size: 12px; color: var(--ink); background: transparent; border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); padding: 8px; resize: vertical; }
+.a-page input[type=number] { width: 7ch; }
+.a-moods { display: flex; flex-wrap: wrap; gap: 6px; }
+.a-page .a-mood { border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); padding: 3px 8px; font-size: 11px; color: var(--caption); }
+.a-page .a-mood.on { border-color: var(--ink); color: var(--ink); }
+.a-seasons { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.a-season { align-self: stretch; }
+.a-season { display: flex; align-items: center; gap: 10px; }
+.a-season .a-meta { width: 3ch; }
+.a-season .a-title { flex: 1; }
+.a-tag { margin-left: 8px; font-size: 10px; color: var(--caption); border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); padding: 0 5px; }
+.a-row .a-name { display: flex; align-items: center; min-width: 0; }

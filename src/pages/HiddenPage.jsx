@@ -4,7 +4,7 @@ import './HiddenPage.css';
 
 // the shell every hidden page shares: same paper and type as the landing, a title, a way back.
 // hidden pages are only reachable from links the chat gives out, and are kept out of search results
-// clickAway: a click anywhere on the page goes back, like esc
+// clickAway: a click anywhere on the page goes back, like esc (except inside elements marked data-keep-click)
 export default function HiddenPage({ title, className = '', clickAway = false, children }) {
     useEffect(() => {
         const meta = document.createElement('meta');
@@ -28,7 +28,8 @@ export default function HiddenPage({ title, className = '', clickAway = false, c
     }, []);
 
     return (
-        <main className={`hidden-page ${className}`} onClick={clickAway ? () => navigate('/') : undefined}>
+        <main className={`hidden-page ${className}`}
+              onClick={clickAway ? (e) => { if (!e.target.closest('[data-keep-click]')) navigate('/'); } : undefined}>
             <header className="h-head">
                 <h1>{title}</h1>
                 <Link className="h-back" to="/">back</Link>

@@ -19,7 +19,15 @@ const JUDGE = process.env.EVAL_JUDGE_MODEL || MODEL;
 const filter = (process.argv[2] || '').toLowerCase();
 const cases = CASES.filter((c) => !filter || c.name.includes(filter) || c.category.includes(filter));
 // a fixed watching list, so answers don't depend on what's in the database
-const WATCHING = { films: [{ title: 'perfect days', rating: 4.5 }, { title: 'past lives', rating: 4 }], series: [{ title: 'severance', rating: 5 }] };
+const WATCHING = {
+    films: [
+        { title: 'perfect days', rating: 4.5, reviewed: '2026-11-01', review: 'quiet, exact, devastating. a toilet cleaner and the most beautiful mornings in tokyo.', moods: ['slow', 'beautiful'], rewatches: 2 },
+        { title: 'past lives', rating: 4, reviewed: '2026-10-01', review: 'two people and the life they did not live.', moods: ['tender'] },
+    ],
+    series: [
+        { title: 'severance', rating: 5, reviewed: '2026-12-01', watching_now: true, review: 'office horror, perfectly cold.', moods: ['mind-bending', 'tense'], seasons: [{ n: 1, rating: 5 }, { n: 2, rating: 4.6 }] },
+    ],
+};
 
 const hasLink = (r) => /\[\[\w+(\|[^\]]+)?\]\]/.test(r);
 

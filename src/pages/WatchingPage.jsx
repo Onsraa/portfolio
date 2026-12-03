@@ -21,44 +21,98 @@ function useWatching() {
     return data;
 }
 const rating = (r) => (r == null ? '—' : `${r}/5`);
+const RATINGS = [['any', null], ['3+', 3], ['4+', 4], ['4.5+', 4.5]];
 
-// a centred box like the chat's, a bit larger: films on the left, series on the right, newest review first.
+// a centred box like the chat's, a bit larger: films on the left, series on the right. one filter row above it
+// (all / films / series, latest / best, a minimum rating, moods). a title opens to his review and its seasons.
 // it scrolls with the same soft edges as the conversation
 export default function WatchingPage() {
     if (!isUnlocked('/watching')) return <Locked />;
     return <Watching />;
 }
 
+function Filters({ value, onChange, moods, anyNow }) {
+    const set = (k, v) => () => onChange({ ...value, [k]: value[k] === v && k === 'mood' ? null : v });
+    const opt = (k, v, label) => <button key={label} className={`w-opt${value[k] === v ? ' on' : ''}`} onClick={set(k, v)}>{label}</button>;
+    return (
+        <div className="w-filters h-in" data-keep-click>
+            <span className="w-group">{opt('kind', 'all', 'all')}{opt('kind', 'film', 'films')}{opt('kind', 'series', 'series')}</span>
+            <span className="w-group">{opt('sort', 'latest', 'latest')}{opt('sort', 'best', 'best')}</span>
+            <span className="w-group">{RATINGS.map(([label, r]) => opt('min', r, label))}</span>
+            {(moods.length > 0 || anyNow) && (
+                <span className="w-group">{anyNow && opt('mood', 'now', 'now')}{moods.map((m) => opt('mood', m, m))}</span>
+            )}
+        </div>
+    );
+}
+
+function Row({ item, delay }) {
+    const [open, setOpen] = useState(false);
+    const more = item.review || item.seasons?.some((x) => x.rating != null || x.review);
+    return (
+        <li className={`w-item h-in${open ? ' open' : ''}`} style={delay}>
+            <button className="w-row" onClick={() => more && setOpen(!open)} aria-expanded={more ? open : undefined} disabled={!more}>
+                {item.poster ? <img className="w-poster" src={item.poster} alt="" loading="lazy" /> : null}
+                <span className="w-title">
+                    {item.title}
+                    {item.year ? <span className="w-year"> {item.year}</span> : null}
+                    {item.watching_now && <span className="w-tag">now</span>}
+                    {item.rewatches > 0 && <span className="w-tag">×{item.rewatches + 1}</span>}
+                </span>
+                <span className="w-dots" aria-hidden="true" />
+                <span className="w-rating">{rating(item.rating)}</span>
+            </button>
+            {open && (
+                <div className="w-more">
+                    {item.review && <p className="w-review">{item.review}</p>}
+                    {item.seasons?.filter((x) => x.rating != null || x.review).map((x) => (
+                        <p key={x.n} className="w-season">s{x.n} · {rating(x.rating)}{x.review ? ` · ${x.review}` : ''}</p>
+                    ))}
+                </div>
+            )}
+        </li>
+    );
+}
+
 function Watching() {
     const watching = useWatching();
+    const [f, setF] = useState({ kind: 'all', sort: 'latest', min: null, mood: null });
     let n = 0;
-    const delay = () => ({ animationDelay: `${0.06 * n++ + 0.1}s` });
+    const delay = () => ({ animationDelay: `${0.04 * n++ + 0.1}s` });
+    const all = watching ? [...watching.films, ...watching.series] : [];
+    const moods = [...new Set(all.flatMap((i) => i.moods || []))].sort();
+    const anyNow = all.some((i) => i.watching_now);
+    const keep = (i) => (f.min == null || (i.rating ?? -1) >= f.min)
+        && (!f.mood || (f.mood === 'now' ? i.watching_now : (i.moods || []).includes(f.mood)));
+    const order = (list) => [...list].sort(f.sort === 'best'
+        ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (b.reviewed || '').localeCompare(a.reviewed || '')
+        : (a, b) => (b.reviewed || '').localeCompare(a.reviewed || ''));
+    const columns = watching ? [['films', watching.films], ['series', watching.series]].filter(([name]) => f.kind === 'all' || (f.kind === 'film' ? name === 'films' : name === 'series')) : [];
     return (
         <HiddenPage title="watching" className="w-page" clickAway>
             <div className="w-stage">
-                <div className="w-box">
+                {watching && <Filters value={f} onChange={setF} moods={moods} anyNow={anyNow} />}
+                <div className="w-box" data-keep-click>
                     <div className="w-scroll">
-                        {watching && <div className="w-cols">
-                            {[['films', watching.films], ['series', watching.series]].map(([name, list]) => (
-                                <section key={name} className="w-col">
-                                    <h2 className="h-in" style={delay()}>{name}</h2>
-                                    <ol>
-                                        {latestFirst(list).map((item, i) => (
-                                            <li key={i} className="w-row h-in" style={delay()}>
-                                                <span className="w-title">{item.title}</span>
-                                                <span className="w-dots" aria-hidden="true" />
-                                                <span className="w-rating">{rating(item.rating)}</span>
-                                            </li>
-                                        ))}
-                                        {list.length === 0 && <li className="w-row w-empty h-in" style={delay()}>nothing yet</li>}
-                                    </ol>
-                                </section>
-                            ))}
+                        {watching && <div className={`w-cols${columns.length === 1 ? ' one' : ''}`}>
+                            {columns.map(([name, list]) => {
+                                const shown = order(list.filter(keep));
+                                return (
+                                    <section key={name} className="w-col">
+                                        <h2 className="h-in" style={delay()}>{name}</h2>
+                                        <ol>
+                                            {shown.map((item) => <Row key={`${item.title}-${item.reviewed}`} item={item} delay={delay()} />)}
+                                            {shown.length === 0 && <li className="w-item w-empty h-in" style={delay()}>{list.length ? 'nothing with these filters' : 'nothing yet'}</li>}
+                                        </ol>
+                                    </section>
+                                );
+                            })}
                         </div>}
                     </div>
                     <Veil edge="top" />
                     <Veil edge="bottom" />
                 </div>
+                {all.some((i) => i.poster) && <p className="w-credit">posters and film data from tmdb, which doesn't endorse this page.</p>}
             </div>
         </HiddenPage>
     );
