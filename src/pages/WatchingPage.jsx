@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import HiddenPage, { Locked } from './HiddenPage';
-import { isUnlocked } from '../data/hiddenPages';
+import HiddenPage from './HiddenPage';
 import Veil from './Veil';
 import placeholder from '../data/watching.json';
 import './WatchingPage.css';
@@ -27,7 +26,6 @@ const RATINGS = [['any', null], ['3+', 3], ['4+', 4], ['4.5+', 4.5]];
 // (all / films / series, latest / best, a minimum rating, moods). a title opens to his review and its seasons.
 // it scrolls with the same soft edges as the conversation
 export default function WatchingPage() {
-    if (!isUnlocked('/watching')) return <Locked />;
     return <Watching />;
 }
 
@@ -104,7 +102,7 @@ function Watching() {
         : (a, b) => (b.reviewed || '').localeCompare(a.reviewed || ''));
     const columns = watching ? [['films', watching.films], ['series', watching.series]].filter(([name]) => f.kind === 'all' || (f.kind === 'film' ? name === 'films' : name === 'series')) : [];
     return (
-        <HiddenPage title="watching" className="w-page" clickAway>
+        <HiddenPage title="watching" className="w-page" clickAway indexable>
             <div className="w-stage">
                 {watching && <Filters value={f} onChange={setF} moods={moods} anyNow={anyNow} />}
                 <div className="w-box" data-keep-click>
