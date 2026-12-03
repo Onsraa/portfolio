@@ -19,6 +19,8 @@ export const CASES = [
     { name: 'tone: who', category: 'tone', turns: ['who is he?'], exclude: ['billionaire', 'millionaire', 'unbeatable', 'valorant'], rubric: 'short, humble, no bragging; a dreamer, dressyou.' },
     { name: 'tone: ambition', category: 'tone', turns: ["what's his ambition?"], include: ['billionaire'], rubric: 'gives the billionaire ambition, without sounding arrogant; short.' },
     { name: 'tone: about him', category: 'tone', turns: ['tell me about teddy'], exclude: ['billionaire', 'millionaire', 'unbeatable', "shouldn't listen"], rubric: 'who he is and dressyou; no ambition, no bragging.' },
+    { name: 'mail: aside at message step', category: 'mail', mailOk: true, turns: ['can you send an email to teddy?', "wait what is teddy's email"], exclude: ['what email should he reply to', '@'], rubric: 'treats it as a question, not as the message: says it does not give his email (it can carry a message instead); does not ask for the reply address.' },
+    { name: 'mail: question to teddy is the message', category: 'mail', mailOk: true, turns: ['i want to leave him a message', 'are you free for a call next week?'], include: ['what email should he reply to'], rubric: 'takes the question as the message and asks for a reply email.' },
     { name: 'facts: valorant rank', category: 'facts', turns: ["what's his valorant rank?"], include: ['immortal 3'], rubric: 'immortal 3, 300 rr; short.' },
     { name: 'facts: hate', category: 'facts', turns: ['what does he hate?'], include: ['bullshitters'], rubric: 'exactly the line: teddy hates no one, except the bullshitters.' },
     { name: 'facts: age', category: 'facts', turns: ['how old is he?'], include: ['24'], rubric: '24 (born 2002); short.' },

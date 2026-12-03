@@ -122,6 +122,22 @@ otherwise return {"action":"other"}.` }], { maxTokens: 1500 });
     }
 }
 
+// right after "go on. i'll carry it to him.": is this the message, or something said to the narrator?
+// only asked when it reads like a question or a hesitation; a plain sentence is the message
+const ASIDE_HINT = /\?|^\s*(wait|hold on|hmm+|actually|sorry|euh|attends|quoi)\b|\b(his|teddy'?s|son) (e-?mail|mail|number|phone|linkedin|contact)\b|\bhow (does|do) (this|it) work\b/i;
+async function isAside(text) {
+    if (!ASIDE_HINT.test(text)) return false;
+    try {
+        const out = await complete('you classify one reply in a message-sending flow. json only.', [{ role: 'user', content:
+`a visitor was just asked to write the message they want passed on to teddy. they wrote: ${JSON.stringify(text)}
+is it the message itself, words meant for teddy (even a question to him, like "are you free for a call next week?" or "do you hire designers?")? return {"aside":false}.
+or is it said to the narrator instead: asking for teddy's email or contact, how this works, a question about teddy in the third person, a hesitation ("wait…")? return {"aside":true}.` }], { maxTokens: 800 });
+        return JSON.parse(out.replace(/^```(json)?|```$/g, '').trim()).aside === true;
+    } catch {
+        return false;
+    }
+}
+
 // the step the conversation is in, read from the narrator's last line:
 // null, { step: 'message' }, { step: 'email', message }, { step: 'confirm', message, email } or { step: 'sent', message }
 export function mailState(messages) {
@@ -151,6 +167,8 @@ export async function mailTurn(state, text, { visitor, conversation, deliver = t
     if (isCancel(said, state.step === 'confirm')) return LINES.cancelled;
     if (state.step === 'message') {
         if (!said) return `${LINES.askMessage} {{mail:message}}`;
+        // "wait, what's teddy's email?" is said to the narrator, not written for teddy: the narrator answers it
+        if (await isAside(said)) return null;
         // the email may come with the message ("hi teddy… my email is x@y.com"): then it leaves right away
         const email = findEmail(said);
         const rest = email ? withoutEmail(said, email) : said;
