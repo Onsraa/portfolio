@@ -4,12 +4,17 @@ import { isAdmin } from '../_core/auth.js';
 // GET ?tv=<tmdb id> → { seasons: n } for a series. needs TMDB_TOKEN (tmdb's "api read access token")
 const IMG = 'https://image.tmdb.org/t/p/w185';
 
+// tmdb gives two credentials on the same page: the long "api read access token" (sent as a bearer token) and the
+// short 32-character "api key" (sent as ?api_key=). either works here
 async function tmdb(path) {
-    const r = await fetch(`https://api.themoviedb.org/3/${path}`, {
-        headers: { authorization: `Bearer ${process.env.TMDB_TOKEN}`, accept: 'application/json' },
+    const key = String(process.env.TMDB_TOKEN || '').trim();
+    const short = /^[a-f0-9]{32}$/i.test(key);
+    const url = `https://api.themoviedb.org/3/${path}${short ? `${path.includes('?') ? '&' : '?'}api_key=${key}` : ''}`;
+    const r = await fetch(url, {
+        headers: { ...(short ? {} : { authorization: `Bearer ${key}` }), accept: 'application/json' },
         signal: AbortSignal.timeout(6000),
     });
-    if (!r.ok) throw new Error(`tmdb ${r.status}`);
+    if (!r.ok) throw new Error(`tmdb ${r.status}${r.status === 401 ? ' (the key is refused: check TMDB_TOKEN)' : ''}`);
     return r.json();
 }
 
