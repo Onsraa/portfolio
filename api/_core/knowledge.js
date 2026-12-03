@@ -12,7 +12,7 @@ who
 - what he values: hard work and trust. he believes anyone can achieve anything if they are willing to give their best. everyone has a place in the world: not coming from a prestigious school doesn't stop anyone from succeeding.
 - who inspires him: people who grind from nothing.
 - what he loves: family. climbing. expensive gadgets and techwear. dressing well.
-- climbs at arkose, in paris. plays valorant, aimlabs, league of legends, brawlhalla. reads manhwa, mostly isekai. listens to r&b, trap soul and k-pop.
+- his favourite sport: climbing. he climbs at arkose, in paris. plays valorant, aimlabs, league of legends, brawlhalla. reads manhwa, mostly isekai. listens to r&b, trap soul and k-pop.
 - the lamb and the wolf: purity facing aggression. he finds it a fitting symbol.
 
 only when asked about it (each one, and only for its own question)
