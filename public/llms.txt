@@ -4,8 +4,8 @@
 
 ## Now
 - Co-founder and CTO of DressYou (since September 2026).
-- AI engineer intern at the ESSEC Institute of AI & Business, Paris (formerly the ESSEC Metalab), since July 2026: a multiplayer agentic AI crisis simulator.
-- Research assistant at the Université du Québec à Chicoutimi (UQAC), since December 2025: Cogniactif, a physical and cognitive training game.
+- AI engineer intern at the ESSEC Institute for AI & Business, Paris (formerly the ESSEC Metalab), since July 2026: a multiplayer agentic AI crisis simulator.
+- Research assistant at the Université du Québec à Chicoutimi (UQAC), since December 2025: Cogni-Actif, a physical and cognitive training game.
 
 ## Recognition
 - Best paper award at AREA, PAAMS 2026, for MAFIS, a multi-agent fault injection simulator for warehouse robots.
