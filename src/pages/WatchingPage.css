@@ -38,7 +38,7 @@
   /* phone: filters on one line under the header, on the same left edge as "watching"; the list scrolls below them */
   .w-stage { justify-content: flex-start; align-items: stretch; gap: 0; padding: 94px 0 0; }
   .w-filters { flex: none; flex-wrap: nowrap; justify-content: flex-start; gap: 0 16px; max-width: none; padding: 0 24px 4px; font-size: 11px;
-    overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+    overflow-x: auto; overflow-y: hidden; touch-action: pan-x; overscroll-behavior: none; scrollbar-width: none;   /* sideways only, stopping at the first and last filter */
     mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }   /* more moods than fit: they scroll sideways, fading at the edge */
   .w-filters::-webkit-scrollbar { display: none; }
   .w-group { gap: 9px; flex: none; }
