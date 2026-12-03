@@ -9,7 +9,7 @@ export const LINKS = {
     linkedin: 'his linkedin. when asked how to find him on linkedin, or his profiles.',
     github: 'his github. when asked about his code or his profiles.',
     dressyou: "dressyou's site. when asked about dressyou or where to see it.",
-    tamsir: "tamsir debris's linkedin, his co-founder. when tamsir comes up and they ask who he is or how to reach him.",
+    tamsir: "tamsir debris's linkedin, dressyou's ceo and his co-founder. whenever tamsir is named: link his name.",
     cressey: 'cressey on github. whenever cressey is mentioned.',
     mafis: 'mafis on github. whenever mafis is mentioned.',
 };

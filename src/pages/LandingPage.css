@@ -9,7 +9,7 @@
 .landing-page { transition: opacity .4s ease, filter .4s ease; }
 /* while the chat is up (or about to be), the landing is gone; it fades back once the chat has gone */
 .landing.away .landing-page { opacity: 0; filter: blur(10px); pointer-events: none; }
-.landing-page { position: relative; box-sizing: border-box; width: 100%; min-height: 100vh; padding: 40px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr auto; column-gap: 24px; row-gap: 40px; font-size: 15px; line-height: 1.4; letter-spacing: .01em; }
+.landing-page { position: relative; box-sizing: border-box; width: 100%; min-height: 100vh; min-height: 100dvh; padding: 40px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr auto; column-gap: 24px; row-gap: 40px; font-size: 15px; line-height: 1.4; letter-spacing: .01em; }
 .landing-page section { display: flex; flex-direction: column; gap: 8px; transition: transform .4s ease; }
 .landing-page h2 { margin: 0; font-family: 'Special Elite', 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 400; }
 .landing-page p { margin: 0; font-size: 13px; }
@@ -179,4 +179,11 @@
   .keyboard-open .chat-field { padding-top: 10px; }
   .keyboard-open .chat-input { height: 64px; }
   .keyboard-open .chat-tail { height: 8px; }
+}
+
+/* tablets and any touch screen: the home is exactly the visible screen, never scrolled
+   (safari counts its bars in 100vh, so a 100vh page scrolled on ipad) */
+@media (pointer: coarse) {
+  .landing { height: 100dvh; min-height: 0; overflow: hidden; }
+  .landing-page { height: 100dvh; min-height: 0; overflow: hidden; }
 }

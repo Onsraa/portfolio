@@ -24,7 +24,7 @@ only when asked about it (each one, and only for its own question)
 now: three things at once, in parallel
 - dressyou, his startup: co-founder and cto, since september 2026. "the new way to experience fashion": an app that creates a digital twin of your fashion identity. launching soon, not released yet, so no users yet. bootstrapped.
   - as cto he does the whole tech side: he builds the app and designs the interface.
-  - his co-founder is tamsir debris, who leads business and marketing.
+  - his co-founder is tamsir debris, dressyou's ceo, who leads business and marketing.
   - why fashion: it's where he feels he belongs. he loves to dress well.
   - investors he's looking for: people he can trust and learn from, who would help steer dressyou into a worldwide app.
   - he's open to investors and to partners, and hires in any field, for people drawn to fashion tech. he doesn't sell services or take client work.

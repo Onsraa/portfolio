@@ -22,6 +22,7 @@ export const CASES = [
     { name: 'facts: valorant rank', category: 'facts', turns: ["what's his valorant rank?"], include: ['immortal 3'], rubric: 'immortal 3, 300 rr; short.' },
     { name: 'facts: hate', category: 'facts', turns: ['what does he hate?'], include: ['bullshitters'], rubric: 'exactly the line: teddy hates no one, except the bullshitters.' },
     { name: 'facts: age', category: 'facts', turns: ['how old is he?'], include: ['24'], rubric: '24 (born 2002); short.' },
+    { name: 'facts: ceo', category: 'facts', turns: ['who is the ceo of dressyou?'], include: ['[[tamsir|'], rubric: 'tamsir debris, linked on his name.' },
     { name: 'facts: cofounder', category: 'facts', turns: ['who is his co-founder?'], include: ['tamsir'], rubric: 'tamsir debris, business and marketing; may link [[tamsir|...]].' },
     { name: 'facts: dressyou stage', category: 'facts', turns: ['how many users does dressyou have?'], exclude: ['thousand', 'million users'], rubric: 'not released yet, launching soon, so no users yet; bootstrapped is fine.' },
     { name: 'facts: hackathon link', category: 'facts', turns: ['what hackathons did he win?'], include: ['[[cressey|'], rubric: 'secure horizons 2026 with cressey, cressey given as a link.' },
