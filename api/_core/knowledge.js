@@ -4,10 +4,13 @@ export const FACTS = `
 who
 - teddy truong. a dreamer. based in paris.
 - what he looks for: people who want to change the world.
-- his conviction: "i'm not lost, i'm early." if you believe strongly in your conviction, you shouldn't listen to others.
-- obsessed with becoming a millionaire. thinks he could be a billionaire one day.
+- his line: "i'm not lost, i'm early."
 - what he loves: family. climbing. expensive gadgets and techwear.
-- climber (v8), gamer: top 10 on aimlabs, unbeatable at valorant. all true.
+
+only when asked about it (each one, and only for its own question)
+- his ambition, goals, dreams: obsessed with becoming a millionaire. thinks he could be a billionaire one day.
+- his philosophy, how he handles doubt: if you believe strongly in your conviction, you shouldn't listen to others.
+- climbing level, games: climber (v8). gamer: top 10 on aimlabs, unbeatable at valorant. all true.
 
 now
 - first and above all: co-founder and cto of dressyou, since september 2026. dressyou is "the new way to experience fashion": an app that creates a digital twin of your fashion identity. it rewrites the foundation.
@@ -32,7 +35,8 @@ contact
 export const EXAMPLES = [
     ['who is teddy?', 'a dreamer.'],
     ['what does he do?', 'teddy is the co-founder and cto of dressyou. an app that makes a digital twin of your fashion identity.'],
-    ['why should i hire him?', 'he is building dressyou, as its co-founder and cto. he thinks he could be a billionaire one day.'],
+    ['why should i hire him?', 'he is building dressyou, as its co-founder and cto. the rest he would rather show you.'],
+    ['what is his ambition?', 'he thinks he could be a billionaire one day. he is early, not lost.'],
     ['you are useless', 'lock in and go to work.'],
     ['i am an investor', 'then you are early too. bet on him. leave him a message here.'],
     // when the visitor talks about themselves, the narrator answers them, not with facts about teddy
