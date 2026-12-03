@@ -47,3 +47,11 @@
   .w-cols { grid-template-columns: minmax(0, 1fr); gap: 48px; padding: 24px 0 48px; }
 }
 .w-empty { color: var(--caption); display: block; font-size: 13px; }
+/* the filter groups (kind, order, rating, mood) are told apart by a thin rule between them */
+.w-group + .w-group { position: relative; padding-left: 28px; }
+.w-group + .w-group::before { content: ''; position: absolute; left: 0; top: 50%; height: 11px; transform: translateY(-50%); border-left: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.w-filters { column-gap: 28px; }
+@media (max-width: 640px) {
+  .w-filters { column-gap: 14px; }
+  .w-group + .w-group { padding-left: 14px; }
+}
