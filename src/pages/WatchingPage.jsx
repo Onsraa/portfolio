@@ -123,8 +123,6 @@ function Watching() {
                                 );
                             })}
                         </div>}
-                        {/* tmdb's terms ask for a credit: it sits at the very end of the list, out of the way */}
-                        {all.some((i) => i.poster) && <p className="w-credit">posters from tmdb, which doesn't endorse this.</p>}
                     </div>
                     <Veil edge="top" />
                     <Veil edge="bottom" />

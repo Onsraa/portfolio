@@ -40,5 +40,3 @@
   .w-cols { grid-template-columns: minmax(0, 1fr); gap: 56px; }
 }
 .w-empty { color: var(--caption); display: block; font-size: 13px; }
-/* the tmdb credit: last thing in the list, barely there */
-.w-credit { margin: 0; padding: 0 16px 88px; font-size: 9px; color: var(--caption); opacity: .6; text-align: center; }
