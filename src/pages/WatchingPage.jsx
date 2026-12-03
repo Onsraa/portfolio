@@ -46,30 +46,43 @@ function Filters({ value, onChange, moods, anyNow }) {
     );
 }
 
+// lucide's eye, drawn sharp: pointed corners, square ends
+const Eye = () => (
+    <svg className="w-eye" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
+        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+        <circle cx="12" cy="12" r="3" />
+    </svg>
+);
+
+// a title: its poster, the name and year, and under them a quiet line of facts (rating, times seen, now).
+// it opens to his review, set apart as his words, and the seasons
 function Row({ item, delay }) {
     const [open, setOpen] = useState(false);
-    const seen = item.rewatches > 0 ? `seen ${item.rewatches + 1} times.` : '';
-    const more = item.review || item.watching_now || seen || item.seasons?.some((x) => x.rating != null || x.review);
+    const seen = item.rewatches > 0 ? item.rewatches + 1 : 0;
+    const seasons = (item.seasons || []).filter((x) => x.rating != null || x.review);
+    const more = item.review || seasons.length > 0;
     return (
         <li className={`w-item h-in${open ? ' open' : ''}`} style={delay}>
             <button className="w-row" onClick={() => more && setOpen(!open)} aria-expanded={more ? open : undefined} disabled={!more}>
-                {item.poster ? <img className="w-poster" src={item.poster} alt="" loading="lazy" /> : null}
-                <span className="w-title">
-                    {item.title}
-                    {item.year ? <span className="w-year"> {item.year}</span> : null}
+                {item.poster ? <img className="w-poster" src={item.poster} alt="" loading="lazy" /> : <span className="w-poster w-poster-none" />}
+                <span className="w-text">
+                    <span className="w-title">
+                        {item.title}
+                        {item.year ? <span className="w-year"> {item.year}</span> : null}
+                    </span>
+                    <span className="w-meta">
+                        <span className="w-rating">{rating(item.rating)}</span>
+                        {seen ? <span className="w-seen" title={`seen ${seen} times`}><Eye />{seen}</span> : null}
+                        {item.watching_now ? <span className="w-now">watching now</span> : null}
+                    </span>
                 </span>
-                <span className="w-dots" aria-hidden="true" />
-                <span className="w-rating">{rating(item.rating)}</span>
             </button>
             {open && (
                 <div className="w-more">
                     {item.review && <p className="w-review">{item.review}</p>}
-                    {item.seasons?.filter((x) => x.rating != null || x.review).map((x) => (
-                        <p key={x.n} className="w-season">s{x.n} · {rating(x.rating)}{x.review ? ` · ${x.review}` : ''}</p>
+                    {seasons.map((x) => (
+                        <p key={x.n} className="w-season"><span className="w-season-n">s{x.n}</span> {rating(x.rating)}{x.review ? <span className="w-season-review"> {x.review}</span> : null}</p>
                     ))}
-                    {/* the quieter facts live here, not in the row */}
-                    {item.watching_now && <p>watching it now.</p>}
-                    {seen && <p>{seen}</p>}
                 </div>
             )}
         </li>
@@ -114,7 +127,6 @@ function Watching() {
                     <Veil edge="top" />
                     <Veil edge="bottom" />
                 </div>
-                {all.some((i) => i.poster) && <p className="w-credit">posters and film data from tmdb, which doesn't endorse this page.</p>}
             </div>
         </HiddenPage>
     );

@@ -10,25 +10,30 @@
 .w-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; padding: 64px 16px 48px; }
 .w-col h2 { margin: 0 0 28px; font-family: 'Special Elite', 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 400; }
 .w-col ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
-/* a title: poster, name, dotted leader, rating. it opens to his review and its seasons */
-.w-row { width: 100%; display: grid; grid-template-columns: auto minmax(0, auto) minmax(2ch, 1fr) auto; align-items: baseline; column-gap: 8px; font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+/* a title: poster on the left, name and year over a quiet line of facts. it opens to his review and its seasons */
+.w-row { width: 100%; display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; column-gap: 14px; font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.w-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.w-meta { display: flex; align-items: center; gap: 12px; font-size: 11px; color: var(--caption); }
+.w-seen { display: inline-flex; align-items: center; gap: 4px; }
+.w-eye { display: block; }
 .w-row:disabled { cursor: default; color: var(--ink); }
-.w-poster { width: 22px; height: 33px; object-fit: cover; display: block; align-self: center; }
-.w-row:not(:has(.w-poster)) { grid-template-columns: minmax(0, auto) minmax(2ch, 1fr) auto; }
+.w-poster { width: 32px; height: 48px; object-fit: cover; display: block; }
+.w-poster-none { border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); box-sizing: border-box; }
 .w-year { color: var(--caption); font-size: 11px; }
-.w-more { padding: 10px 0 4px 30px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--caption); line-height: 1.6; animation: hIn .35s ease-out both; }
+.w-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-more { padding: 12px 0 4px 46px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--caption); line-height: 1.6; animation: hIn .35s ease-out both; }
 .w-more p { margin: 0; }
-.w-review { color: var(--ink); }
+/* his words, set apart from the facts: a thin rule on their left */
+.w-review { color: var(--ink); border-left: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); padding-left: 12px; }
+.w-season-n { color: var(--ink); }
+.w-season-review { color: var(--ink); }
 /* one filter row for both columns */
 .w-filters { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; font-size: 12px; max-width: 92vw; }
 .w-group { display: inline-flex; gap: 12px; }
 .w-opt { font: inherit; background: none; border: 0; padding: 2px 0; color: var(--caption); cursor: pointer; }
 .w-opt.on { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .w-cols.one { grid-template-columns: minmax(0, 1fr); max-width: 560px; margin: 0 auto; }
-.w-credit { margin: 0; font-size: 10px; color: var(--caption); pointer-events: auto; }
-.w-title { overflow-wrap: anywhere; }
-.w-dots { border-bottom: 1px dotted color-mix(in srgb, var(--ink) 35%, transparent); transform: translateY(-4px); }
-.w-rating { color: var(--caption); font-size: 12px; }
+.w-rating { color: var(--caption); }
 @media (max-width: 640px) {
   .w-stage { padding: 24px; }
   .w-box { height: max(64vh, 420px); }
