@@ -147,7 +147,7 @@ function Typing({ text, n, caret, reserve, links = [], live = false, animate = t
             const from = Math.max(l.start, start), to = Math.min(l.end, end);
             // a link is plain text while it types, and turns into a link once the whole reply is there
             // (same element throughout, so the change to blue is a transition, not a swap)
-            out.push(l.href
+            const anchor = l.href
                 // an outside link (linkedin, github…) opens in a new tab
                 ? <a key={from} className={`chat-link${live ? ' live' : ''}`} href={l.href} target="_blank" rel="noopener noreferrer"
                      tabIndex={live ? 0 : -1} aria-disabled={!live} onClick={(e) => { if (!live) e.preventDefault(); }}>
@@ -156,9 +156,14 @@ function Typing({ text, n, caret, reserve, links = [], live = false, animate = t
                 : <Link key={from} className={`chat-link${live ? ' live' : ''}`} to={l.path}
                       tabIndex={live ? 0 : -1} aria-disabled={!live} onClick={(e) => { if (!live) e.preventDefault(); else unlock(l.path); }}>
                     {words(from, to)}
-                </Link>,
-            );
-            at = to;
+                </Link>;
+            // the punctuation right after a link (". , : ?") stays on its line: link and tail share one unbreakable span
+            let tail = to;
+            while (tail < end && !/\s/.test(text[tail]) && !links.some((o) => o.start === tail)) tail++;
+            out.push(tail > to
+                ? <span key={from} className="chat-word">{anchor}{words(to, tail)}</span>
+                : anchor);
+            at = tail;
         }
         if (at < end) out.push(<Fragment key={at}>{words(at, end)}</Fragment>);
         return out;
@@ -386,6 +391,31 @@ export default function Chat({ onClose }) {
     const boxRef = useRef(null);
     const scrollRef = useRef(null);
     const flowRef = useRef(null);
+    // is the visitor scrolling right now (wheel, finger, keys)? set by the listeners below, read by onScroll
+    const userScroll = useRef(false);
+    useEffect(() => {
+        const el = scrollRef.current;
+        if (!el) return undefined;
+        let idle;
+        const on = () => { userScroll.current = true; clearTimeout(idle); };
+        const offSoon = () => { clearTimeout(idle); idle = setTimeout(() => { userScroll.current = false; }, 600); };   // momentum after the finger lifts
+        const wheel = () => { on(); offSoon(); };
+        el.addEventListener('wheel', wheel, { passive: true });
+        el.addEventListener('touchstart', on, { passive: true });
+        el.addEventListener('touchend', offSoon, { passive: true });
+        el.addEventListener('touchcancel', offSoon, { passive: true });
+        const keys = (e) => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) wheel(); };
+        window.addEventListener('keydown', keys);
+        // the box changes size (keyboard, window): if it was following, it stays at the bottom
+        const ro = new ResizeObserver(() => { if (atBottom.current) el.scrollTop = el.scrollHeight; });
+        ro.observe(el);
+        if (flowRef.current) ro.observe(flowRef.current);
+        return () => {
+            clearTimeout(idle); ro.disconnect(); window.removeEventListener('keydown', keys);
+            el.removeEventListener('wheel', wheel); el.removeEventListener('touchstart', on);
+            el.removeEventListener('touchend', offSoon); el.removeEventListener('touchcancel', offSoon);
+        };
+    }, []);
     const atBottom = useRef(restored ? memory.atBottom : true);   // follow new lines only if the visitor hasn't scrolled up to read
     const greeting = useTypewriter(GREETING, { instant: restored });
     const ready = greeting.done && !busy && !typing;
@@ -491,6 +521,7 @@ export default function Chat({ onClose }) {
         if (!text || !ready) return;
         const next = [...history, { role: 'user', text }];
         atBottom.current = true;
+        userScroll.current = false;
         setHistory(next);
         setDraft('');
         setBusy(true);
@@ -568,7 +599,11 @@ export default function Chat({ onClose }) {
                     <div className="chat-scroll" ref={scrollRef} aria-live="polite"
                          onScroll={(e) => {
                              const el = e.currentTarget;
-                             atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+                             // only the visitor's own scrolling lets go of the bottom: a resize (keyboard, box), a slide
+                             // or momentum from before a send must not stop the conversation from following
+                             const near = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+                             if (near) atBottom.current = true;
+                             else if (userScroll.current) atBottom.current = false;
                              memory.atBottom = atBottom.current;
                              memory.scrollTop = el.scrollTop;
                          }}>

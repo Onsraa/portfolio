@@ -39,6 +39,22 @@ export function clean(reply, { firstReply, system }) {
         links++;
         return all;
     });
+    // a link tacked on at the end ("…launching soon: [[dressyou|dressyou]].") moves onto the first time those words
+    // already appear in the sentence, and the leftover ": " / " here" goes
+    out = out.replace(/\[\[(\w+)\|([^\]]+)\]\]/g, (all, key, words, at, whole) => {
+        const before = whole.slice(0, at).replace(/\[\[\w+\|([^\]]+)\]\]/g, '$1');
+        const re = new RegExp(`(^|[^\\p{L}])(${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?![\\p{L}])`, 'iu');
+        return re.test(before) ? `\u0000${key}\u0000` : all;
+    });
+    for (const [, key] of [...out.matchAll(/\u0000(\w+)\u0000/g)]) {
+        const words = (String(reply).match(new RegExp(`\\[\\[${key}\\|([^\\]]+)\\]\\]`)) || [])[1];
+        if (!words) { out = out.replace(`\u0000${key}\u0000`, ''); continue; }
+        const re = new RegExp(`(^|[^\\p{L}\\[|])(${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?![\\p{L}\\]])`, 'iu');
+        out = out.replace(`\u0000${key}\u0000`, '');
+        out = out.replace(re, (m, pre, w) => `${pre}[[${key}|${w}]]`);
+    }
+    out = out.replace(/\s*[:,]\s*(?=[.!?]|$)/g, '').replace(/\s+([.!?])/g, '$1');
+
     // the voice has no em dashes and no semicolons; if one slips through, it becomes a comma / a full stop
     // no markdown either: *italics*, **bold**, `code` lose their marks
     out = out.replace(/\s*[—–]\s*/g, ', ').replace(/\s*;\s*/g, '. ').replace(/(\*\*|\*|__|`)(\S[^*`_]*?\S|\S)\1/g, '$2').trim().slice(0, 700);
