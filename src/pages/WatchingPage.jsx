@@ -48,7 +48,8 @@ function Filters({ value, onChange, moods, anyNow }) {
 
 function Row({ item, delay }) {
     const [open, setOpen] = useState(false);
-    const more = item.review || item.seasons?.some((x) => x.rating != null || x.review);
+    const seen = item.rewatches > 0 ? `seen ${item.rewatches + 1} times.` : '';
+    const more = item.review || item.watching_now || seen || item.seasons?.some((x) => x.rating != null || x.review);
     return (
         <li className={`w-item h-in${open ? ' open' : ''}`} style={delay}>
             <button className="w-row" onClick={() => more && setOpen(!open)} aria-expanded={more ? open : undefined} disabled={!more}>
@@ -56,8 +57,6 @@ function Row({ item, delay }) {
                 <span className="w-title">
                     {item.title}
                     {item.year ? <span className="w-year"> {item.year}</span> : null}
-                    {item.watching_now && <span className="w-tag">now</span>}
-                    {item.rewatches > 0 && <span className="w-tag">×{item.rewatches + 1}</span>}
                 </span>
                 <span className="w-dots" aria-hidden="true" />
                 <span className="w-rating">{rating(item.rating)}</span>
@@ -68,6 +67,9 @@ function Row({ item, delay }) {
                     {item.seasons?.filter((x) => x.rating != null || x.review).map((x) => (
                         <p key={x.n} className="w-season">s{x.n} · {rating(x.rating)}{x.review ? ` · ${x.review}` : ''}</p>
                     ))}
+                    {/* the quieter facts live here, not in the row */}
+                    {item.watching_now && <p>watching it now.</p>}
+                    {seen && <p>{seen}</p>}
                 </div>
             )}
         </li>

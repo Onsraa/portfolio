@@ -84,5 +84,5 @@
 .a-season { display: flex; align-items: center; gap: 10px; }
 .a-season .a-meta { width: 3ch; }
 .a-season .a-title { flex: 1; }
-.a-tag { margin-left: 8px; font-size: 10px; color: var(--caption); border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); padding: 0 5px; }
+.a-facts { margin-left: 10px; font-size: 11px; }
 .a-row .a-name { display: flex; align-items: center; min-width: 0; }

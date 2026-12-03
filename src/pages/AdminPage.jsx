@@ -180,8 +180,9 @@ function Watching({ onLogout }) {
                                     <span className="a-name">
                                         {item.poster ? <img className="a-poster" src={item.poster} alt="" /> : <span className="a-noposter" />}
                                         {item.title}{item.year ? <span className="a-meta"> {item.year}</span> : null}
-                                        {item.watching_now && <span className="a-tag">now</span>}
-                                        {item.rewatches > 0 && <span className="a-tag">×{item.rewatches + 1}</span>}
+                                        {(item.watching_now || item.rewatches > 0) && (
+                                            <span className="a-meta a-facts">{[item.watching_now && 'now', item.rewatches > 0 && `seen ${item.rewatches + 1}×`].filter(Boolean).join(' · ')}</span>
+                                        )}
                                     </span>
                                     <span className="a-meta">{item.rating ?? '—'}/5 · {item.reviewed}</span>
                                     <button className="a-quiet" onClick={() => setEditing({ ...empty(), ...item, rating: item.rating ?? '', year: item.year ?? '', seasons: (item.seasons || []).map((x) => ({ ...x, rating: x.rating ?? '' })) })}>edit</button>
