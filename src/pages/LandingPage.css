@@ -161,7 +161,7 @@
 /* over the typing field, invisible; 16px text so phones don't zoom in on focus */
 .chat-input { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; width: 100%; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; background: none; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; caret-color: transparent; cursor: text; z-index: 2; }
 .chat-note { position: absolute; left: 0; right: 0; bottom: 40px; margin: 0; text-align: center; font-size: 11px; color: var(--caption); pointer-events: none; }
-.chat-esc { position: absolute; top: 40px; right: 40px; font: inherit; font-size: 12px; color: var(--caption); background: none; border: 0; cursor: pointer; }
+.chat-esc { position: absolute; z-index: 3; top: 40px; right: 40px; font: inherit; font-size: 12px; color: var(--caption); background: none; border: 0; cursor: pointer; }
 /* ends on filter: none: a filter left on the chat breaks touch scrolling inside it on ios */
 @keyframes chatIn { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: none; } }
 @keyframes caretBlink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
@@ -172,10 +172,10 @@
 .chat-field.clipped .chat-field-line:first-of-type { opacity: .25; filter: blur(.6px); }
 /* phone with the keyboard open: every pixel for the conversation. tighter margins, no fine print, a slimmer field */
 @media (max-width: 640px) {
-  .keyboard-open .chat { padding: 12px 16px; }
+  .keyboard-open .chat { padding: 36px 16px 12px; }   /* room above the box for esc */
   .keyboard-open .chat-note { display: none; }
   .keyboard-open .chat-esc { top: 10px; right: 16px; }
-  .keyboard-open .chat-box { height: calc(var(--vvh, 100dvh) - 44px); }
+  .keyboard-open .chat-box { height: calc(var(--vvh, 100dvh) - 48px); }
   .keyboard-open .chat-field { padding-top: 10px; }
   .keyboard-open .chat-input { height: 64px; }
   .keyboard-open .chat-tail { height: 8px; }
