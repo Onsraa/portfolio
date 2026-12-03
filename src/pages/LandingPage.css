@@ -93,11 +93,11 @@
 /* the chat: the page goes blank; the conversation lives in an invisible box centred on the screen */
 .l-chat-open { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; letter-spacing: inherit; white-space: pre; display: flex; flex-direction: column; gap: 6px; }
 .l-chat-open span:last-child { padding-left: 8ch; }
-.chat { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); transition: height .25s cubic-bezier(.2, .7, .3, 1), top .25s cubic-bezier(.2, .7, .3, 1);   /* about the keyboard's own speed */ z-index: 30; background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 40px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px; line-height: 1.6; letter-spacing: .01em; animation: chatIn .4s ease-out both; }
+.chat { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); transition: height .25s cubic-bezier(.2, .7, .3, 1), top .25s cubic-bezier(.2, .7, .3, 1);   /* about the keyboard's own speed */ z-index: 30; background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 40px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px; line-height: 1.6; letter-spacing: .01em; animation: chatIn .4s ease-out backwards; }   /* backwards: once faded in, no filter stays on the chat */
 /* about a third of the screen each way; never too small to read on a phone */
 .chat-box { position: relative; display: flex; flex-direction: column; width: max(33vw, min(88vw, 340px)); height: max(33vh, min(60vh, 360px)); }   /* room for the greeting, a first exchange and the space under it */
 .chat-convo { position: relative; flex: 1; min-height: 0; }
-.chat-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.chat-scroll { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; }
 .chat-scroll::-webkit-scrollbar { display: none; }
 /* lines flow down from the greeting (which starts in the middle of the box, see `lead` in Chat.jsx) */
 .chat-flow { box-sizing: border-box; height: 100%; padding: 0 16px; display: flex; flex-direction: column; gap: 32px; }
@@ -161,7 +161,21 @@
 .chat-input { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; width: 100%; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; background: none; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; caret-color: transparent; cursor: text; z-index: 2; }
 .chat-note { position: absolute; left: 0; right: 0; bottom: 40px; margin: 0; text-align: center; font-size: 11px; color: var(--caption); pointer-events: none; }
 .chat-esc { position: absolute; top: 40px; right: 40px; font: inherit; font-size: 12px; color: var(--caption); background: none; border: 0; cursor: pointer; }
-@keyframes chatIn { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: blur(0); } }
+/* ends on filter: none: a filter left on the chat breaks touch scrolling inside it on ios */
+@keyframes chatIn { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: none; } }
 @keyframes caretBlink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
 @media (max-width: 640px) { .chat-input { height: 96px; } .chat { padding: 24px; font-size: 13px; } .chat-box { width: 100%; height: max(180px, min(calc(var(--vvh, 100dvh) - 220px), 62dvh)); transition: height .25s cubic-bezier(.2, .7, .3, 1); } .chat-esc { top: 24px; right: 24px; } .chat-note { bottom: 24px; padding: 0 24px; font-size: 10px; } }
 @media (prefers-reduced-motion: reduce) { .chat { animation-duration: .01s; } .chat-caret, .chat-letter.in, .chat-avatar.in, .chat-wave { animation: none; } .chat-letter.out { display: none; } }
+
+/* a long draft: the first visible line fades, there's more above it */
+.chat-field.clipped .chat-field-line:first-of-type { opacity: .25; filter: blur(.6px); }
+/* phone with the keyboard open: every pixel for the conversation. tighter margins, no fine print, a slimmer field */
+@media (max-width: 640px) {
+  .keyboard-open .chat { padding: 12px 16px; }
+  .keyboard-open .chat-note { display: none; }
+  .keyboard-open .chat-esc { top: 10px; right: 16px; }
+  .keyboard-open .chat-box { height: calc(var(--vvh, 100dvh) - 44px); }
+  .keyboard-open .chat-field { padding-top: 10px; }
+  .keyboard-open .chat-input { height: 64px; }
+  .keyboard-open .chat-tail { height: 8px; }
+}

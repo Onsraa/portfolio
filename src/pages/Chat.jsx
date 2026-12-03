@@ -287,13 +287,17 @@ function Field({ text, caret, idle, resetKey }) {
     }, []);
     const lines = cols ? wrap(text, cols) : [text];
     const last = lines.length - 1;
+    // a long draft never takes over the screen: only its last 3 lines show, the earlier ones fade out at the top
+    const MAX_LINES = 3;
+    const hidden = Math.max(0, lines.length - MAX_LINES);
     let start = 0;   // index in `text` of the current line's first letter
     return (
-        <div className={`chat-field${idle ? ' idle' : ''}`} ref={ref} aria-hidden="true">
+        <div className={`chat-field${idle ? ' idle' : ''}${hidden ? ' clipped' : ''}`} ref={ref} aria-hidden="true">
             <span className="chat-probe">0000000000</span>
             {lines.map((line, i) => {
                 const from = start;
                 start += line.length;
+                if (i < hidden - 1) return null;   // one hidden line stays, faded, to show there's more above
                 const shown = i === last ? line : line.trimEnd();
                 const indent = i === last ? Math.max(0, half - line.length) : 0;
                 return (
@@ -434,6 +438,7 @@ export default function Chat({ onClose }) {
         const set = (height, top = vv.offsetTop) => { root.setProperty('--vvh', `${height}px`); root.setProperty('--vvt', `${top}px`); };
         const fit = () => {
             const keyboard = window.innerHeight - vv.height;
+            document.documentElement.classList.toggle('keyboard-open', keyboard > 120);
             if (keyboard > 120) { try { sessionStorage.setItem('keyboard-height', String(Math.round(keyboard))); } catch { /* fine */ } }
             set(vv.height);
         };
@@ -444,8 +449,9 @@ export default function Chat({ onClose }) {
             let known = 0;
             try { known = Number(sessionStorage.getItem('keyboard-height')) || 0; } catch { /* fine */ }
             set(window.innerHeight - (known || Math.round(window.innerHeight * 0.4)), 0);
+            document.documentElement.classList.add('keyboard-open');
         };
-        const closing = () => { if (touch) set(window.innerHeight, 0); };
+        const closing = () => { if (touch) { set(window.innerHeight, 0); document.documentElement.classList.remove('keyboard-open'); } };
         fit();
         vv.addEventListener('resize', fit);
         vv.addEventListener('scroll', fit);
@@ -456,11 +462,14 @@ export default function Chat({ onClose }) {
             vv.removeEventListener('scroll', fit);
             input?.removeEventListener('focus', opening);
             input?.removeEventListener('blur', closing);
+            document.documentElement.classList.remove('keyboard-open');
         };
     }, []);
 
-    // the real input is invisible and always focused: the visitor just types
+    // the real input is invisible and always focused on a computer: the visitor just types. on a phone, a tap anywhere
+    // would pop the keyboard and fight scrolling, so only the typing zone (the input laid over the field) opens it
     useEffect(() => {
+        if (window.matchMedia('(pointer: coarse)').matches) return undefined;
         const focus = () => inputRef.current?.focus();
         focus();
         window.addEventListener('keydown', focus);
@@ -484,6 +493,7 @@ export default function Chat({ onClose }) {
         atBottom.current = true;
         setHistory(next);
         setDraft('');
+        if (window.matchMedia('(pointer: coarse)').matches) inputRef.current?.blur();   // on a phone, sending closes the keyboard
         setBusy(true);
         const at = next.length;   // where the reply goes in the history
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
