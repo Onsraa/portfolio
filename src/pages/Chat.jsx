@@ -147,8 +147,13 @@ function Typing({ text, n, caret, reserve, links = [], live = false, animate = t
             const from = Math.max(l.start, start), to = Math.min(l.end, end);
             // a link is plain text while it types, and turns into a link once the whole reply is there
             // (same element throughout, so the change to blue is a transition, not a swap)
-            out.push(
-                <Link key={from} className={`chat-link${live ? ' live' : ''}`} to={l.path}
+            out.push(l.href
+                // an outside link (linkedin, github…) opens in a new tab
+                ? <a key={from} className={`chat-link${live ? ' live' : ''}`} href={l.href} target="_blank" rel="noopener noreferrer"
+                     tabIndex={live ? 0 : -1} aria-disabled={!live} onClick={(e) => { if (!live) e.preventDefault(); }}>
+                      {words(from, to)}
+                  </a>
+                : <Link key={from} className={`chat-link${live ? ' live' : ''}`} to={l.path}
                       tabIndex={live ? 0 : -1} aria-disabled={!live} onClick={(e) => { if (!live) e.preventDefault(); else unlock(l.path); }}>
                     {words(from, to)}
                 </Link>,

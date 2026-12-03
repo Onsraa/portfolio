@@ -5,6 +5,16 @@ export const HIDDEN_PAGES = {
     watching: { path: '/watching', label: 'what he watches' },
 };
 
+// outside links the narrator may give by name (it never writes a url). keep in sync with LINKS in api/_core/pages.js
+export const LINKS = {
+    linkedin: 'https://www.linkedin.com/in/teddy-truong',
+    github: 'https://github.com/onsraa',
+    dressyou: 'https://dressyouapp.com',
+    tamsir: 'https://www.linkedin.com/in/tamsirdebris',
+    cressey: 'https://github.com/Onsraa/cressey',
+    mafis: 'https://github.com/stasis-industries/mafis',
+};
+
 const TOKEN = /\[\[(\w+)(?:\|([^\]]+))?\]\]/g;
 
 // turns a raw reply into the plain text to type and the character ranges that are links
@@ -27,8 +37,10 @@ export function parseReply(raw) {
     for (const match of raw.matchAll(TOKEN)) {
         text += raw.slice(at, match.index);
         const page = HIDDEN_PAGES[match[1]];
-        const words = match[2] ?? page?.label ?? '';
+        const href = LINKS[match[1]];
+        const words = match[2] ?? page?.label ?? match[1];
         if (page) links.push({ start: text.length, end: text.length + words.length, path: page.path });
+        else if (href) links.push({ start: text.length, end: text.length + words.length, href });
         text += words;
         at = match.index + match[0].length;
     }

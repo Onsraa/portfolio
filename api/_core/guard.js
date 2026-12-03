@@ -1,4 +1,4 @@
-import { PAGES } from './pages.js';
+import { PAGES, LINKS } from './pages.js';
 
 // cheap checks before and after the model. canned lines are in the narrator's voice.
 export const CANNED = {
@@ -30,12 +30,12 @@ export function screen(messages) {
     return null;
 }
 
-// cleans the model's reply: only known pages, at most one link, none on the first reply, no prompt leaks
+// cleans the model's reply: only known pages and links, at most two, no prompt leaks
 export function clean(reply, { firstReply, system }) {
     let links = 0;
     let out = String(reply || '').replace(/\[\[(\w+)(?:\|([^\]]+))?\]\]/g, (all, key, words) => {
         const text = words ?? key;
-        if (!PAGES[key] || links >= 1) return text;
+        if ((!PAGES[key] && !LINKS[key]) || links >= 2) return text;
         links++;
         return all;
     });
