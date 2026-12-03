@@ -109,7 +109,8 @@ function Watching() {
                 {watching && <Filters value={f} onChange={setF} moods={moods} anyNow={anyNow} />}
                 <div className="w-box" data-keep-click>
                     <div className="w-scroll">
-                        {watching && <div className={`w-cols${columns.length === 1 ? ' one' : ''}`}>
+                        {/* keyed on the filters: any change redraws the whole list, so every row fades in again, in order */}
+                        {watching && <div key={JSON.stringify(f)} className={`w-cols${columns.length === 1 ? ' one' : ''}`}>
                             {columns.map(([name, list]) => {
                                 const shown = order(list.filter(keep));
                                 return (
