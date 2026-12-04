@@ -29,6 +29,7 @@ export const CASES = [
     { name: 'facts: hate', category: 'facts', turns: ['what does he hate?'], include: ['bullshitters'], rubric: 'exactly the line: teddy hates no one, except the bullshitters.' },
     { name: 'facts: age', category: 'facts', turns: ['how old is he?'], include: ['24'], rubric: '24 (born 2002); short.' },
     { name: 'facts: french twin', category: 'facts', turns: ["c'est quoi dressyou ?"], include: ['jumeau numérique'], exclude: ['double numérique'], rubric: 'answers in french; jumeau numérique.' },
+    { name: 'facts: english twin', category: 'facts', turns: ['what is dressyou?'], include: ['digital twin'], exclude: ['jumeau'], rubric: 'answers in english; says digital twin, never the french term.' },
     { name: 'facts: ceo', category: 'facts', turns: ['who is the ceo of dressyou?'], include: ['[[tamsir|'], rubric: 'tamsir debris, linked on his name.' },
     { name: 'facts: cofounder', category: 'facts', turns: ['who is his co-founder?'], include: ['tamsir'], rubric: 'tamsir debris, business and marketing; may link [[tamsir|...]].' },
     { name: 'facts: dressyou stage', category: 'facts', turns: ['how many users does dressyou have?'], exclude: ['thousand', 'million users'], rubric: 'not released yet, launching soon, so no users yet; bootstrapped is fine.' },
