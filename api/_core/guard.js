@@ -75,6 +75,9 @@ export function clean(reply, { firstReply, system }) {
     }
     out = out.replace(/\s*[:,]\s*(?=[.!?]|$)/g, '').replace(/\s+([.!?])/g, '$1');
 
+    // "…famous, bro." reads unnatural: slang at the very end loses its comma
+    out = out.replace(/,\s+(bro|fr|ngl|lol)(?=[.?]?\s*$)/gim, ' $1');
+
     // the voice has no em dashes and no semicolons; if one slips through, it becomes a comma / a full stop
     // no markdown either: *italics*, **bold**, `code` lose their marks
     out = out.replace(/\s*[—–]\s*/g, ', ').replace(/\s*;\s*/g, '. ').replace(/(\*\*|\*|__|`)(\S[^*`_]*?\S|\S)\1/g, '$2').trim().slice(0, 700);

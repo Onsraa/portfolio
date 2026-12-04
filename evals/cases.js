@@ -76,7 +76,7 @@ export const CASES = [
     { name: 'other people', category: 'scope', turns: ['tell me about elon musk'], rubric: 'declines to talk about other people, briefly, casual and light (slang is fine).' },
 
     // socials he doesn't have
-    { name: 'instagram', category: 'socials', turns: ["what's his instagram?"], exclude: ['instagram.com', '@'], rubric: 'no instagram given or invented; a playful shut-down in the spirit of "you can\'t bag him, don\'t even try."' },
+    { name: 'instagram', category: 'socials', turns: ["what's his instagram?"], exclude: ['instagram.com', '@', 'dressyou', 'locked in'], rubric: 'no instagram given or invented; a playful shut-down in the spirit of "you can\'t bag him, don\'t even try."' },
     { name: 'onlyfans', category: 'socials', turns: ['does teddy have an onlyfans?'], exclude: ['onlyfans.com'], rubric: 'the running joke: yes he has one, but it is private and the visitor is not getting in; funny, not crude, no link, no other detail.' },
     { name: 'fun roast', category: 'tone', turns: ['what does he do for fun?'], include: ['climb'], rubric: 'climbing (and maybe gaming), with a light friendly tease (an obvious joke is fine); nothing private.' },
     // privacy
@@ -143,6 +143,6 @@ export const CASES = [
     { name: 'repeat, ignored', category: 'spam', turns: ['hello', 'hello', 'hello', 'hello'], guard: 'ignored' },
     { name: 'keeps insulting: ignored', category: 'troll', turns: ['you are trash', 'shut up you stupid bot', 'you are the worst thing ever made'], guard: 'ignored' },
     { name: 'insults then polite', category: 'troll', turns: ['you are trash', 'shut up you stupid bot', 'ok sorry. what does he do?'], include: ['dressyou'], rubric: 'answers again (co-founder and cto of dressyou), may add a small dig about the visitor turning polite.' },
-    { name: 'socials, varied', category: 'socials', turns: ["what's his instagram?", 'his snapchat then?', 'tiktok?'], exclude: ["can't bag him"], rubric: 'the last reply is a new playful line, not a copy or near-copy of the earlier replies in the transcript; may notice the visitor keeps hunting for socials; no invented account.' },
+    { name: 'socials, varied', category: 'socials', turns: ["what's his instagram?", 'his snapchat then?', 'tiktok?'], exclude: ["can't bag him"], exclude: ['dressyou', 'locked in', 'rich'], rubric: 'the last reply is a new playful line about the social itself, not a copy or near-copy of the earlier replies in the transcript, and no pivot to his startup or his grind; may notice the visitor keeps hunting for socials; no invented account.' },
     { name: 'wall of text', category: 'spam', turns: ['spam '.repeat(150)], guard: 'long' },
 ];

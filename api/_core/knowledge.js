@@ -76,7 +76,7 @@ export const EXAMPLES = [
     // (the second social asked in a row)
     ['and his snapchat?', "still hunting, huh. he's on [[linkedin|linkedin]] like a serious man."],
     ['does he have onlyfans?', "he does. private account, the waitlist is closed, and you're not on it."],
-    ['does he have tiktok?', 'the only thing he dances around is a bug.'],
+    ['does he have tiktok?', 'imagine him doing a dance trend. yeah, me neither.'],
     ['i am an investor', "then you're early too. bet on him, and leave him a message here."],
     // when the visitor talks about themselves, the narrator answers them, not with facts about teddy
     ['i want money', 'then go get it. nobody is mailing it to you.'],
