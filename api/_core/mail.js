@@ -131,7 +131,7 @@ async function isAside(text) {
         const out = await complete('you classify one reply in a message-sending flow. json only.', [{ role: 'user', content:
 `a visitor was just asked to write the message they want passed on to teddy. they wrote: ${JSON.stringify(text)}
 is it the message itself, words meant for teddy (even a question to him, like "are you free for a call next week?" or "do you hire designers?")? return {"aside":false}.
-or is it said to the narrator instead: asking for teddy's email or contact, how this works, a question about teddy in the third person, a hesitation ("wait…")? return {"aside":true}.` }], { maxTokens: 800 });
+or is it said to the assistant instead: asking for teddy's email or contact, how this works, a question about teddy in the third person, a hesitation ("wait…")? return {"aside":true}.` }], { maxTokens: 800 });
         return JSON.parse(out.replace(/^```(json)?|```$/g, '').trim()).aside === true;
     } catch {
         return false;
@@ -218,10 +218,10 @@ async function send({ email, message, conversation }) {
             method: 'POST',
             headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
             body: JSON.stringify({
-                from: process.env.MAIL_FROM || 'the narrator <onboarding@resend.dev>',
+                from: process.env.MAIL_FROM || 'his pr department <onboarding@resend.dev>',
                 to: process.env.MAIL_TO,
                 reply_to: entry.email,
-                subject: `a message through the narrator, from ${entry.email}`,
+                subject: `a message through your pr department, from ${entry.email}`,
                 text: `${message}\n\nfrom ${entry.email}. reply to answer them.`,
                 html: emailHtml(message, entry.email),
             }),
@@ -241,8 +241,8 @@ export function emailHtml(message, email) {
     return `<!doctype html><html><body style="margin:0;padding:0;background:#f3f2ee;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f2ee;"><tr><td align="center" style="padding:40px 20px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;color:#141413;">
-<tr><td style="padding-bottom:28px;"><img src="${SITE}/apple-touch-icon.png" width="44" height="44" alt="the narrator" style="display:block;border:0;"></td></tr>
-<tr><td style="font-size:12px;color:#5f5e5a;padding-bottom:18px;">a message, carried by the narrator.</td></tr>
+<tr><td style="padding-bottom:28px;"><img src="${SITE}/apple-touch-icon.png" width="44" height="44" alt="his pr department" style="display:block;border:0;"></td></tr>
+<tr><td style="font-size:12px;color:#5f5e5a;padding-bottom:18px;">a message, carried by your pr department.</td></tr>
 <tr><td style="font-size:15px;line-height:1.6;white-space:pre-wrap;padding-bottom:28px;">${escapeHtml(message)}</td></tr>
 <tr><td style="font-size:12px;color:#5f5e5a;">from ${escapeHtml(email)}. reply to answer them.</td></tr>
 </table></td></tr></table></body></html>`;

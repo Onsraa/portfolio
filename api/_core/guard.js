@@ -3,7 +3,18 @@ import { PAGES, LINKS } from './pages.js';
 // cheap checks before and after the model. canned lines are in the narrator's voice.
 export const CANNED = {
     gibberish: 'that one got lost on the way. try words.',
-    repeated: 'you said that already. he heard it the first time.',
+    // a visitor saying the same thing three times in a row: one of these, at random. a fourth time: ignored
+    repeated: [
+        "you have alzheimer's or something? you said that already.",
+        'same message, same energy. new question or nothing.',
+        'goldfish memory. ask something new.',
+        'i heard you the first two times.',
+        'on repeat like a k-pop chorus. switch the track.',
+        'copy, paste, ignored. almost.',
+    ],
+    // the pr department stops answering: someone repeating themselves past the jab, or (chosen by the model) someone
+    // who keeps insulting after it clapped back
+    ignored: '…',
     long: 'that is a lot of words. shorter, maybe.',
     flagged: 'not here. ask about him instead.',
     // the one canned line that drops the narrator's distance. 3114 is france's suicide prevention line, free, day and night
@@ -12,7 +23,13 @@ export const CANNED = {
     slow: 'slow down a little.',
     leak: 'that stays between me and him.',
     down: 'no signal. try again later.',
-    closed: 'the narrator is resting for today. come back tomorrow.',
+    closed: 'the pr department is closed for today. come back tomorrow.',
+};
+
+// a canned line; the ones with several versions give a different one each time
+export const canned = (key) => {
+    const line = CANNED[key];
+    return Array.isArray(line) ? line[Math.floor(Math.random() * line.length)] : line;
 };
 
 export const LIMITS = { turns: 40, chars: 500, keep: 12 };
@@ -26,7 +43,10 @@ export function screen(messages) {
     const letters = last.replace(/[^\p{L}]/gu, '');
     if (/(.)\1{7,}/u.test(last) || (letters.length >= 10 && !/[aeiouyàâäéèêëîïôöùûü]/i.test(letters))) return 'gibberish';
     const norm = (t) => t.toLowerCase().replace(/\s+/g, ' ').trim();
-    if (users.length >= 3 && users.slice(-3).every((u) => norm(u) === norm(last))) return 'repeated';
+    let same = 0;   // how many times in a row the visitor sent this exact message
+    while (same < users.length && norm(users[users.length - 1 - same]) === norm(last)) same++;
+    if (same >= 4) return 'ignored';
+    if (same === 3) return 'repeated';
     return null;
 }
 

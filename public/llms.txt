@@ -1,6 +1,6 @@
 # Teddy Truong
 
-> A dreamer, based in Paris. "I'm not lost, I'm early." Co-founder and CTO of DressYou, the new way to experience fashion: an app that creates a digital twin of your fashion identity.
+> A dreamer, based in Paris. "Why the lamb? idek.." Co-founder and CTO of DressYou, the new way to experience fashion: an app that creates a digital twin of your fashion identity.
 
 ## Now
 - Co-founder and CTO of DressYou (since September 2026).
@@ -12,6 +12,6 @@
 - Two-time hackathon winner, including 1st place at Secure Horizons 2026 (hosted by ESSEC) with Cressey.
 
 ## Pages
-- [Home](https://teddytruong.dev/): talk to his narrator, an AI, or leave him a message.
+- [Home](https://teddytruong.dev/): talk to his PR department (an AI lamb), or leave him a message.
 - [Watching](https://teddytruong.dev/watching): the films and series he watches, rated out of 5.
 - [GitHub](https://github.com/onsraa)

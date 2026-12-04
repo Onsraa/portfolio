@@ -1,5 +1,5 @@
-import { systemPrompt, rulesOnly } from './prompt.js';
-import { screen, clean, CANNED, LIMITS } from './guard.js';
+import { systemPrompt, rulesOnly, GREETING } from './prompt.js';
+import { screen, clean, canned, CANNED, LIMITS } from './guard.js';
 import { stream, flagged } from './model.js';
 import { readWatching, findWatching, FIND_WATCHING, counts } from './watching.js';
 import { mailState, mailTurn, startFlow, stripMarks } from './mail.js';
@@ -24,7 +24,7 @@ export async function respond(rawMessages, { watching, onDelta, visitor, convers
     }
 
     const blocked = screen(messages);
-    if (blocked) return { reply: CANNED[blocked], reason: blocked };
+    if (blocked) return { reply: canned(blocked), reason: blocked };
 
     // the whole list stays on the server; the narrator gets the totals and searches it with find_watching.
     // `watching` (evals): { films, series } with titles, turned into the same shape as the stored list
@@ -34,6 +34,8 @@ export async function respond(rawMessages, { watching, onDelta, visitor, convers
     const system = systemPrompt({ totals: counts(items) });
     const recent = messages.slice(-LIMITS.keep).map((m) => ({ ...m, content: stripMarks(m.content).slice(0, LIMITS.chars) }));
     const firstReply = !messages.some((m) => m.role === 'assistant');
+    // the greeting opens every conversation, so the first message reads as an answer to it ("teddy" = they want teddy)
+    if (messages.length <= LIMITS.keep) recent.unshift({ role: 'assistant', content: GREETING });
     // moderation and the reply run side by side; the reply streams meanwhile. if moderation flags the message,
     // the stream is stopped and its text is replaced by the guardrail line
     const stop = new AbortController();
@@ -48,6 +50,8 @@ export async function respond(rawMessages, { watching, onDelta, visitor, convers
     if (verdict === 'care') return { reply: CANNED.care, reason: 'care' };
     if (verdict === 'block') return { reply: CANNED.flagged, reason: 'flagged' };
     if (reply instanceof Error) throw reply;
+    // the model may choose silence: {{ignore}} (a visitor who keeps insulting after the clap back)
+    if (/\{\{\s*ignore\s*\}\}/.test(reply)) return { reply: CANNED.ignored, reason: 'ignored' };
     // the model starts the message flow with {{mail}} or {{mail|the message}}, maybe after a few words of its own
     const start = reply.match(/\{\{\s*mail\s*(?:\|([\s\S]*?))?\}\}/);
     if (start) {

@@ -102,7 +102,7 @@ export default function LandingPage() {
             <p className="l-sr">{config.description}</p>
             <main className={`landing-page${leaving ? ` out${hold ? ` hold-${hold}` : ''}` : ''}`}>
                 {/* the lamb is the narrator's face: tapping it opens the chat (so does the line in the middle) */}
-                <button className="l-logo fx d3" onClick={openChat} aria-label="talk to the narrator">
+                <button className="l-logo fx d3" onClick={openChat} aria-label="talk to his pr department">
                     <img src="/lamb.webp" width="108" height="120" alt="" />
                 </button>
                 <section className="l-tl" style={slide('gametag')}>
@@ -116,7 +116,7 @@ export default function LandingPage() {
 
                 <p ref={lineRef} className="l-line fx d4">
                     <button className="l-chat-open" onClick={openChat} aria-label="open the chat">
-                        <span>i'm not lost,</span><span>i'm early.</span>
+                        <span>why the lamb?</span><span>idek..</span>
                     </button>
                 </p>
 

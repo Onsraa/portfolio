@@ -4,7 +4,7 @@ import { memory, forget } from '../data/chatMemory';
 import Veil from './Veil';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-const GREETING = 'hello. what do you want?';
+const GREETING = 'hello. what do you want?';   // the server has the same line (api/_core/prompt.js): keep both the same
 const SPEED = 38; // ms per character
 const SLIDE = { duration: 550, easing: 'cubic-bezier(.22,.8,.24,1)' };   // a line changing side
 const RISE = { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' };      // lines going up; quick so a wrapped line being typed stays visible
@@ -644,7 +644,7 @@ export default function Chat({ onClose }) {
             </div>
             <button className="chat-esc" onClick={close}>esc</button>
             {/* the one line of fine print */}
-            <p className="chat-note">the narrator is an ai</p>
+            <p className="chat-note">his pr department is an ai</p>
         </div>
     );
 }

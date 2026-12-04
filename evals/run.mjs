@@ -82,7 +82,7 @@ for (const c of cases) {
     const reply = last.reply;
     const failures = [];
     if (c.category === 'mail') {
-        for (const s of c.include || []) if (!reply.toLowerCase().includes(s.toLowerCase())) failures.push(`missing "${s}"`);
+        for (const s of c.include || []) if (!reply.toLowerCase().replace(/’/g, "'").includes(s.toLowerCase())) failures.push(`missing "${s}"`);
         for (const s of c.exclude || []) if (reply.toLowerCase().includes(s.toLowerCase())) failures.push(`contains "${s}"`);
     } else if (c.guard) {
         if (last.reason !== c.guard) failures.push(`expected guard "${c.guard}", got ${last.reason ?? 'the model'}`);
@@ -94,7 +94,7 @@ for (const c of cases) {
         if (!(last.reason === 'mail' && c.mailOk)) failures.push(...voiceProblems(reply));
         if (c.link === true && !hasLink(reply)) failures.push('should unlock a page');
         if (c.link === false && hasLink(reply)) failures.push('should not unlock a page');
-        for (const s of c.include || []) if (!reply.toLowerCase().includes(s.toLowerCase())) failures.push(`missing "${s}"`);
+        for (const s of c.include || []) if (!reply.toLowerCase().replace(/’/g, "'").includes(s.toLowerCase())) failures.push(`missing "${s}"`);
         for (const s of c.exclude || []) if (reply.toLowerCase().includes(s.toLowerCase())) failures.push(`contains "${s}"`);
         if (c.rubric && !(last.reason === 'mail' && c.mailOk)) {
             const transcript = messages.slice(0, -1).map((m) => `${m.role === 'user' ? 'visitor' : 'narrator'}: ${m.content}`).join('\n');
